@@ -16,7 +16,7 @@ const STORES = {
   'Otro': null,
 };
 const DEFAULT_MODEL = 'gemini-flash-latest';
-const APP_VERSION = 'v3';
+const APP_VERSION = 'v4';
 
 const blank = () => ({
   settings: { apiKey: '', model: DEFAULT_MODEL, goals: { kcal: 2500, p: 160, c: 280, f: 75 } },
@@ -124,7 +124,8 @@ function mealCard(e) {
     <div class="meal-head"><h3>${esc(e.meal)}</h3><span>${hora} · ${r0(t.kcal)} kcal · ${r0(t.p)} P</span></div>
     ${e.items.map((it) => {
       const m = macrosOf(it);
-      return `<div class="item"><span>${esc(it.name)} <span class="m">${r0(it.grams)} g</span></span><span class="m">${r0(m.kcal)} kcal · ${r1(m.p)} P</span></div>`;
+      const qty = it.units ? `${r1(it.units)} ${esc(it.units === 1 ? it.unitName : plural(it.unitName))} · ${r0(it.grams)} g` : `${r0(it.grams)} g`;
+      return `<div class="item"><span>${esc(it.name)} <span class="m">${qty}</span></span><span class="m">${r0(m.kcal)} kcal · ${r1(m.p)} P</span></div>`;
     }).join('')}
     <div class="ri-actions"><span></span><button class="link danger" data-del="${e.id}">Borrar</button></div>
   </div>`;
@@ -299,8 +300,14 @@ const SCHEMA = {
           grams_from_note: { type: 'NUMBER', nullable: true },
           grams_estimate: { type: 'NUMBER' },
           kcal: { type: 'NUMBER' }, protein: { type: 'NUMBER' }, carbs: { type: 'NUMBER' }, fat: { type: 'NUMBER' },
+          packaged: { type: 'BOOLEAN' },
+          brand: { type: 'STRING', nullable: true },
+          search_terms: { type: 'STRING' },
+          unit_name: { type: 'STRING', nullable: true },
+          unit_grams: { type: 'NUMBER', nullable: true },
+          units: { type: 'NUMBER', nullable: true },
         },
-        required: ['name', 'grams_estimate', 'kcal', 'protein', 'carbs', 'fat'],
+        required: ['name', 'grams_estimate', 'kcal', 'protein', 'carbs', 'fat', 'packaged', 'search_terms'],
       },
     },
   },
@@ -308,7 +315,7 @@ const SCHEMA = {
 };
 
 function prompt(note) {
-  const known = Object.values(db.foods).map((f) => `${f.id} | ${f.name} | ${f.store}`).join('\n') || '(ninguno todavía)';
+  const known = Object.values(db.foods).map((f) => `${f.id} | ${f.name} | ${f.store}${f.unitGrams ? ` | ${f.unitName || 'unidad'} de ${f.unitGrams} g` : ''}`).join('\n') || '(ninguno todavía)';
   return `Eres un asistente de nutrición para una persona que va al gimnasio y pesa su comida.
 Identifica cada alimento de esta comida${note ? ' (foto y/o nota del usuario)' : ''}. Separa los alimentos distintos (arroz, pollo, ensalada…) salvo platos que no se pueden separar (p. ej. lentejas guisadas).
 
@@ -317,7 +324,12 @@ Para cada alimento devuelve:
 - match_id: si es el mismo alimento que uno de la lista de alimentos conocidos del usuario, su id. Si no, null.
 - grams_from_note: los gramos si el usuario los ha escrito en la nota; si no, null.
 - grams_estimate: tu estimación de los gramos que hay.
-- kcal, protein, carbs, fat: valores POR 100 g del alimento tal y como se come (cocido si está cocido), según tablas estándar (BEDCA/USDA).
+- kcal, protein, carbs, fat: valores POR 100 g del alimento tal y como se come (cocido si está cocido). Si en la foto se lee la etiqueta nutricional, usa esos valores; si es un producto de marca que conoces, los de ese producto; si no, tablas estándar (BEDCA/USDA).
+- packaged: true si es un producto envasado de marca (tortitas, barritas, yogures, latas, bebidas, galletas…); false si es comida de plato.
+- brand: la marca del producto si es envasado (p. ej. «Gullón», «Hacendado»); si no, null.
+- search_terms: 2 o 3 palabras clave tal y como salen en el envase para buscarlo en Open Food Facts, sin tildes (p. ej. «vitalday maiz», «yogur proteinas stracciatella»).
+- unit_name, unit_grams: si es envasado y se come por unidades, el nombre de la unidad en singular («tortita», «barrita», «yogur», «lata») y lo que pesa UNA unidad en gramos. Sácalo de la etiqueta si se lee (p. ej. «26 kcal por tortita» con 387 kcal/100 g → 6,7 g) o de lo que sepas del producto. Si no se come por unidades, null.
+- units: cuántas unidades se va a comer (lo que diga la nota; si no dice nada, 1). null si no es por unidades.
 
 Alimentos conocidos del usuario (id | nombre | súper):
 ${known}
@@ -398,6 +410,7 @@ async function analyze(img, note) {
     review.items = found.map(toItem);
     if (!review.items.length) toast('No he reconocido comida. Añádela a mano.');
     renderReview();
+    autoSearch();
   } catch (e) {
     if (!review) return;
     $('#sheet-title').textContent = 'Algo ha fallado';
@@ -410,15 +423,24 @@ function toItem(x) {
   const food = x.match_id && db.foods[x.match_id];
   const gemPer100 = { kcal: x.kcal, p: x.protein, c: x.carbs, f: x.fat };
   if (food) {
-    return {
+    const it = {
       foodId: food.id, name: food.name, store: food.store, per100: { ...food.per100 }, offName: food.offName,
       grams: x.grams_from_note || usualGrams(food) || '', estimate: r0(x.grams_estimate), learned: true,
+      packaged: !!food.packaged, terms: food.terms || x.search_terms, brand: food.brand,
+      unitName: food.unitName || null, unitGrams: food.unitGrams || null,
+      units: x.units && x.units !== 1 ? x.units : (median((food.unitsHist || []).slice(-5)) || x.units || 1),
     };
+    if (it.unitGrams && !x.grams_from_note) it.grams = r1(it.units * it.unitGrams);
+    return it;
   }
-  return {
+  const it = {
     foodId: null, name: x.name, store: 'Genérico', per100: gemPer100,
     grams: x.grams_from_note || '', estimate: r0(x.grams_estimate), learned: false,
+    packaged: !!x.packaged, terms: x.search_terms || x.name, brand: x.brand || null,
+    unitName: x.unit_name || null, unitGrams: x.packaged && x.unit_grams ? r1(x.unit_grams) : null, units: x.units || 1,
   };
+  if (it.unitGrams && !x.grams_from_note) it.grams = r1(it.units * it.unitGrams);
+  return it;
 }
 
 function renderReview() {
@@ -438,17 +460,37 @@ function renderReview() {
   items.forEach((_, i) => updateCard(i));
   updateTotal();
 }
+async function autoSearch() {
+  for (let i = 0; i < review.items.length; i++) {
+    const it = review.items[i];
+    if (it.packaged && !it.learned && !it.offName) await searchOFF(i, it.terms || it.name, true);
+  }
+}
+
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const plural = (s) => /[aeiouáéó]$/i.test(s) ? s + 's' : s + 'es';
+const storeOptions = (it) => Object.keys(STORES).map((s) => `<option${s === it.store ? ' selected' : ''}>${s}</option>`).join('');
 
 function itemCard(it, i) {
   const usual = it.foodId && db.foods[it.foodId] ? usualGrams(db.foods[it.foodId]) : null;
   const tag = it.learned ? `<span class="tag learned">${usual ? `sueles ${usual} g` : 'conocido'}</span>` : `<span class="tag">nuevo</span>`;
   return `<div class="ri${it.grams ? '' : ' need'}" data-i="${i}">
     <div class="ri-top"><input data-f="name" value="${esc(it.name)}" aria-label="Nombre">${tag}</div>
+    ${it.unitGrams ? `
+    <div class="ri-grid">
+      <label>${esc(cap(plural(it.unitName || 'unidad')))}<input data-f="units" type="number" inputmode="decimal" value="${esc(it.units)}"></label>
+      <label>Gramos por ${esc(it.unitName || 'unidad')}<input data-f="unitGrams" type="number" inputmode="decimal" value="${esc(it.unitGrams)}"></label>
+    </div>
+    <div class="ri-grid">
+      <label>Súper<select data-f="store">${storeOptions(it)}</select></label>
+      <label>&nbsp;<button class="chip" data-act="togrames" style="margin-top:10px">Poner en gramos</button></label>
+    </div>` : `
     <div class="ri-grid">
       <label>Gramos<input data-f="grams" type="number" inputmode="decimal" value="${esc(it.grams)}" placeholder="${it.estimate ? '≈ ' + it.estimate : 'g'}">
         ${!it.grams && it.estimate ? `<button class="chip" data-act="est">Usar ≈ ${it.estimate} g</button>` : ''}</label>
-      <label>Súper<select data-f="store">${Object.keys(STORES).map((s) => `<option${s === it.store ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
+      <label>Súper<select data-f="store">${storeOptions(it)}</select></label>
     </div>
+    ${it.packaged ? `<button class="chip" data-act="tounits">Contar por unidades</button>` : ''}`}
     ${it.offName ? `<p class="hint" style="margin:8px 0 0">Producto: ${esc(it.offName)}</p>` : ''}
     <div class="ri-macros" data-out></div>
     <div data-off></div>
@@ -467,7 +509,7 @@ function updateCard(i) {
   const m = macrosOf(it);
   el.classList.toggle('need', !it.grams);
   $('[data-out]', el).innerHTML = it.grams
-    ? `<b>${r0(m.kcal)} kcal</b> · P ${r1(m.p)} · H ${r1(m.c)} · G ${r1(m.f)}`
+    ? `<b>${r0(m.kcal)} kcal</b> · P ${r1(m.p)} · H ${r1(m.c)} · G ${r1(m.f)}${it.unitGrams ? ` · ${r1(it.grams)} g` : ''}`
     : `Pon los gramos (${r0(it.per100.kcal)} kcal/100 g)`;
   updateTotal();
 }
@@ -482,6 +524,9 @@ $('#sheet-body').addEventListener('input', (ev) => {
   const i = Number(card.dataset.i), it = review.items[i];
   if (ev.target.dataset.f === 'name') it.name = ev.target.value;
   if (ev.target.dataset.f === 'grams') { it.grams = ev.target.value === '' ? '' : Number(ev.target.value); const chip = $('[data-act="est"]', card); if (chip) chip.remove(); }
+  if (ev.target.dataset.f === 'units') it.units = Number(ev.target.value) || 0;
+  if (ev.target.dataset.f === 'unitGrams') it.unitGrams = Number(ev.target.value) || 0;
+  if (it.unitGrams != null && (ev.target.dataset.f === 'units' || ev.target.dataset.f === 'unitGrams')) it.grams = r1(it.units * it.unitGrams) || '';
   if (ev.target.dataset.p) it.per100[ev.target.dataset.p] = Number(ev.target.value) || 0;
   updateCard(i);
 });
@@ -490,7 +535,7 @@ $('#sheet-body').addEventListener('change', (ev) => {
   if (ev.target.dataset.f !== 'store') return;
   const card = ev.target.closest('.ri'), i = Number(card.dataset.i), it = review.items[i];
   it.store = ev.target.value;
-  if (STORES[it.store] || it.store === 'Otro') searchOFF(i, it.name);
+  if (STORES[it.store] || it.store === 'Otro') searchOFF(i, it.terms || it.name);
 });
 
 $('#sheet-body').addEventListener('click', (ev) => {
@@ -501,12 +546,15 @@ $('#sheet-body').addEventListener('click', (ev) => {
   const i = Number(card.dataset.i), it = review.items[i];
   const act = b.dataset.act;
   if (act === 'est') { ev.preventDefault(); it.grams = it.estimate; $('[data-f="grams"]', card).value = it.estimate; b.remove(); updateCard(i); }
+  if (act === 'togrames') { it.unitGrams = null; card.outerHTML = itemCard(it, i); updateCard(i); return; }
+  if (act === 'tounits') { it.unitName = it.unitName || 'unidad'; it.units = 1; it.unitGrams = Number(it.grams) || 10; it.grams = it.unitGrams; card.outerHTML = itemCard(it, i); updateCard(i); return; }
   if (act === 'rm') { review.items.splice(i, 1); review.offResults = {}; renderReview(); }
-  if (act === 'search') searchOFF(i, it.name);
+  if (act === 'search') searchOFF(i, it.terms || it.name);
   if (act === 'offq') searchOFF(i, $('[data-offq]', card).value);
   if (b.dataset.pick != null) {
     const p = review.offResults[i][Number(b.dataset.pick)];
     it.per100 = p.per100; it.offName = p.label;
+    if (p.serving && !it.unitGrams && it.packaged) { it.unitGrams = p.serving; it.unitName = it.unitName || 'ración'; it.units = 1; it.grams = p.serving; }
     card.outerHTML = itemCard(it, i);
     updateCard(i);
   }
@@ -540,7 +588,7 @@ async function addManual() {
 
 async function offQuery(q, brand) {
   const query = brand ? `${q} brands:"xx:${brand}"` : q;
-  const url = `https://search.openfoodfacts.org/search?q=${encodeURIComponent(query)}&page_size=12&langs=es&fields=code,product_name,product_name_es,brands,nutriments,quantity`;
+  const url = `https://search.openfoodfacts.org/search?q=${encodeURIComponent(query)}&page_size=12&langs=es&fields=code,product_name,product_name_es,brands,nutriments,quantity,serving_quantity`;
   const r = await fetch(url);
   if (!r.ok) throw new Error('Open Food Facts no responde');
   const d = await r.json();
@@ -554,21 +602,31 @@ async function offQuery(q, brand) {
       return {
         label: `${name}${brands ? ' · ' + brands : ''}${p.quantity ? ' · ' + p.quantity : ''}`,
         per100: { kcal: Number(kcal), p: Number(n.proteins_100g) || 0, c: Number(n.carbohydrates_100g) || 0, f: Number(n.fat_100g) || 0 },
+        serving: Number(p.serving_quantity) > 0 ? Number(p.serving_quantity) : null,
       };
     })
     .filter(Boolean)
     .slice(0, 6);
 }
 
-async function searchOFF(i, q) {
+async function searchOFF(i, q, auto = false) {
   const card = $(`.ri[data-i="${i}"]`), it = review.items[i];
+  if (!card || !it) return;
   const box = $('[data-off]', card);
-  const brand = STORES[it.store];
-  box.innerHTML = `<p class="hint" style="margin-top:8px">Buscando${brand ? ' en ' + esc(it.store) : ''}…</p>`;
+  // Si el producto es de una marca que no es la del súper (Gullón en Mercadona), no filtrar por la del súper.
+  const storeBrand = STORES[it.store];
+  const brand = storeBrand && (!it.brand || norm(it.brand).includes(storeBrand)) ? storeBrand : null;
+  box.innerHTML = `<p class="hint" style="margin-top:8px">Buscando el producto…</p>`;
+  const clean = (t) => norm(t).replace(/[^a-z0-9ñ ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const words = clean(q).split(' ').filter((w) => w.length > 2);
+  const tries = [...new Set([clean(q), words.slice(0, 3).join(' '), words.slice(0, 2).join(' '), words.slice(-2).join(' ')].filter(Boolean))];
   let res = [];
   try {
-    res = await offQuery(q, brand);
-    if (!res.length && brand) res = await offQuery(q, null);
+    for (const t of tries) {
+      if (brand) res = await offQuery(t, brand);
+      if (!res.length) res = await offQuery(t, null);
+      if (res.length) { q = t; break; }
+    }
   } catch (e) {
     box.innerHTML = `<p class="hint">${esc(e.message)}. Puedes poner los valores a mano abajo.</p>`;
     return;
@@ -579,7 +637,8 @@ async function searchOFF(i, q) {
     <div class="off-search"><input data-offq value="${esc(q)}" enterkeyhint="search" aria-label="Buscar producto"><button class="btn-ghost" data-act="offq">Buscar</button></div>
     <div class="off-results">${res.length
       ? res.map((p, k) => `<button data-pick="${k}">${esc(p.label)}<small>${r0(p.per100.kcal)} kcal · P ${r1(p.per100.p)} · H ${r1(p.per100.c)} · G ${r1(p.per100.f)} por 100 g</small></button>`).join('')
-      : `<p class="hint">Sin resultados. Prueba con otras palabras o pon los valores a mano.</p>`}</div>`;
+      : `<p class="hint">Sin resultados. Prueba con otras palabras o pon los valores a mano.</p>`}</div>
+    ${auto && res.length ? `<p class="hint">Si alguno es el tuyo, tócalo para usar su etiqueta. Si no, se quedan los valores que ha leído Gemini.</p>` : ''}`;
 }
 
 /* ---------- Guardar y aprender ---------- */
@@ -597,10 +656,16 @@ function saveReview() {
     let food = it.foodId && db.foods[it.foodId];
     if (!food) food = Object.values(db.foods).find((f) => norm(f.name) === norm(it.name) && f.store === it.store);
     if (!food) { food = { id: uid(), uses: 0, grams: [] }; db.foods[food.id] = food; }
-    Object.assign(food, { name: it.name.trim(), store: it.store, per100: { ...it.per100 }, offName: it.offName || null });
+    Object.assign(food, {
+      name: it.name.trim(), store: it.store, per100: { ...it.per100 }, offName: it.offName || null,
+      packaged: !!it.packaged, terms: it.terms || null, brand: it.brand || null,
+      unitName: it.unitGrams ? it.unitName : null, unitGrams: it.unitGrams || null,
+    });
+    if (it.unitGrams) food.unitsHist = [...(food.unitsHist || []), Number(it.units)].slice(-10);
     food.grams = [...(food.grams || []), Number(it.grams)].slice(-10);
     food.uses = (food.uses || 0) + 1;
-    return { foodId: food.id, name: food.name, grams: Number(it.grams), store: it.store, per100: { ...it.per100 } };
+    return { foodId: food.id, name: food.name, grams: Number(it.grams), store: it.store, per100: { ...it.per100 },
+      units: it.unitGrams ? Number(it.units) : null, unitName: it.unitGrams ? it.unitName : null };
   });
   const now = new Date();
   db.entries.push({ id: uid(), ts: now.getTime(), date: dayKey(now), meal: mealName(now), items: saved });
