@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121310">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Macros">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<title>Macros</title>
+</head>
+<body>
+
+<main id="view-hoy" class="view">
+  <header class="top">
+    <h1 id="hoy-fecha">Hoy</h1>
+  </header>
+
+  <section class="goals" id="goals"></section>
+
+  <section class="actions">
+    <label class="btn-photo">
+      <input type="file" accept="image/*" id="photo-input" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      Foto de la comida
+    </label>
+    <button class="btn-ghost" id="btn-escribir">Escribir sin foto</button>
+  </section>
+
+  <section id="hoy-lista" class="meals"></section>
+</main>
+
+<main id="view-historial" class="view" hidden>
+  <header class="top"><h1>Historial</h1></header>
+  <section id="historial-lista"></section>
+</main>
+
+<main id="view-ajustes" class="view" hidden>
+  <header class="top"><h1>Ajustes</h1></header>
+
+  <section class="card">
+    <h2>Objetivos diarios</h2>
+    <div class="grid4">
+      <label>Kcal<input type="number" inputmode="numeric" id="g-kcal"></label>
+      <label>Proteína (g)<input type="number" inputmode="numeric" id="g-p"></label>
+      <label>Hidratos (g)<input type="number" inputmode="numeric" id="g-c"></label>
+      <label>Grasa (g)<input type="number" inputmode="numeric" id="g-f"></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Clave de Gemini</h2>
+    <p class="hint">Se guarda solo en este móvil. Se saca gratis en aistudio.google.com → «Get API key».</p>
+    <input type="password" id="s-key" autocomplete="off" placeholder="AIza…">
+    <label class="small">Modelo
+      <select id="s-model"></select>
+    </label>
+    <button class="btn-ghost" id="btn-probar">Probar clave</button>
+    <p class="hint" id="probar-msg"></p>
+  </section>
+
+  <section class="card">
+    <h2>Alimentos aprendidos</h2>
+    <div id="foods-lista"></div>
+  </section>
+
+  <section class="card">
+    <h2>Copia de seguridad</h2>
+    <p class="hint">Tus datos viven en este móvil. Guarda una copia de vez en cuando (en Archivos o iCloud).</p>
+    <div class="row">
+      <button class="btn-ghost" id="btn-export">Exportar</button>
+      <label class="btn-ghost">Importar<input type="file" accept="application/json,.json" id="import-input" hidden></label>
+    </div>
+  </section>
+
+  <button class="btn-main" id="btn-guardar-ajustes">Guardar ajustes</button>
+</main>
+
+<!-- Revisión de una comida -->
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-inner">
+    <header class="sheet-top">
+      <button class="link" id="sheet-cancel">Cancelar</button>
+      <strong id="sheet-title">Revisar comida</strong>
+      <span></span>
+    </header>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+
+<!-- Escribir sin foto / nota con la foto -->
+<div id="note" class="sheet" hidden>
+  <div class="sheet-inner">
+    <header class="sheet-top">
+      <button class="link" id="note-cancel">Cancelar</button>
+      <strong id="note-title">¿Qué has comido?</strong>
+      <span></span>
+    </header>
+    <img id="note-img" alt="" hidden>
+    <textarea id="note-text" rows="3" placeholder="Opcional: «arroz 150, pollo 200»"></textarea>
+    <button class="btn-main" id="note-go">Analizar</button>
+  </div>
+</div>
+
+<nav class="tabs">
+  <button data-view="hoy" class="on">Hoy</button>
+  <button data-view="historial">Historial</button>
+  <button data-view="ajustes">Ajustes</button>
+</nav>
+
+<div id="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
