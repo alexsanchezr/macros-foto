@@ -16,6 +16,7 @@ const STORES = {
   'Otro': null,
 };
 const DEFAULT_MODEL = 'gemini-flash-latest';
+const APP_VERSION = 'v3';
 
 const blank = () => ({
   settings: { apiKey: '', model: DEFAULT_MODEL, goals: { kcal: 2500, p: 160, c: 280, f: 75 } },
@@ -159,6 +160,7 @@ function renderHistorial() {
 
 function renderAjustes() {
   const s = db.settings;
+  $('#app-version').textContent = `Macros ${APP_VERSION}` + (s.goodModel ? ` · último modelo que funcionó: ${s.goodModel}` : '');
   $('#g-kcal').value = s.goals.kcal; $('#g-p').value = s.goals.p; $('#g-c').value = s.goals.c; $('#g-f').value = s.goals.f;
   $('#s-key').value = s.apiKey;
   const sel = $('#s-model');
@@ -335,9 +337,11 @@ async function callGemini(img, note) {
     contents: [{ role: 'user', parts }],
     generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0.2 },
   });
-  const models = [...new Set([db.settings.model || DEFAULT_MODEL, ...FALLBACK_MODELS])];
+  const models = [...new Set([db.settings.goodModel, db.settings.model || DEFAULT_MODEL, ...(await availableModels()), ...FALLBACK_MODELS].filter(Boolean))].slice(0, 6);
+  const tried = [];
   let lastErr;
   for (const model of models) {
+    tried.push(model);
     for (let attempt = 0; attempt < 2; attempt++) {
       let r, d;
       try {
@@ -348,7 +352,7 @@ async function callGemini(img, note) {
       } catch (e) { throw new Error('Sin conexión a internet'); }
       if (r.ok) {
         const txt = d.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-        try { return JSON.parse(txt).items || []; } catch (e) { lastErr = new Error('Respuesta rara de Gemini'); continue; }
+        try { const items = JSON.parse(txt).items || []; if (db.settings.goodModel !== model) { db.settings.goodModel = model; save(); } return items; } catch (e) { lastErr = new Error('Respuesta rara de Gemini'); continue; }
       }
       lastErr = new Error(d.error?.message || `Error ${r.status}`);
       const busy = r.status === 503 || r.status === 500 || r.status === 429;
@@ -360,7 +364,23 @@ async function callGemini(img, note) {
     }
     loadingMsg('Probando con otro modelo de Gemini…');
   }
-  throw new Error('Gemini está saturado ahora mismo. Prueba en un minuto. (' + lastErr.message + ')');
+  throw new Error(`Gemini está saturado ahora mismo. Prueba en un minuto. [${APP_VERSION}] Modelos probados: ${tried.join(', ')}. Último error: ${lastErr.message}`);
+}
+
+// Modelos «flash» que de verdad tiene esta clave: primero los estables, los más nuevos antes.
+let modelCache = null;
+async function availableModels() {
+  if (modelCache) return modelCache;
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': db.settings.apiKey } });
+    const d = await r.json();
+    const names = (d.models || [])
+      .filter((m) => /flash/.test(m.name) && !/image|tts|audio|live|thinking|exp/.test(m.name) && (m.supportedGenerationMethods || []).includes('generateContent'))
+      .map((m) => m.name.replace('models/', ''));
+    const score = (n) => (/preview/.test(n) ? 100 : 0) + (/lite/.test(n) ? 10 : 0) - (parseFloat((n.match(/gemini-(\d+(\.\d+)?)/) || [])[1]) || 0);
+    modelCache = names.sort((a, b) => score(a) - score(b));
+  } catch (e) { modelCache = []; }
+  return modelCache;
 }
 
 /* ---------- Revisión ---------- */
