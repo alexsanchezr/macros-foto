@@ -16,10 +16,12 @@ const STORES = {
   'Otro': null,
 };
 const DEFAULT_MODEL = 'gemini-flash-latest';
-const APP_VERSION = 'v4';
+const APP_VERSION = 'v5';
+const CLAUDE_MODEL = 'claude-haiku-5-5';
+const ANTHROPIC_SDK = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.18.0/+esm';
 
 const blank = () => ({
-  settings: { apiKey: '', model: DEFAULT_MODEL, goals: { kcal: 2500, p: 160, c: 280, f: 75 } },
+  settings: { claudeKey: '', apiKey: '', model: DEFAULT_MODEL, goals: { kcal: 2500, p: 160, c: 280, f: 75 } },
   foods: {},   // id -> {id, name, store, per100, grams:[], uses, offName}
   entries: [], // {id, ts, date, meal, items:[{foodId, name, grams, store, per100}]}
 });
@@ -164,6 +166,7 @@ function renderAjustes() {
   $('#app-version').textContent = `Macros ${APP_VERSION}` + (s.goodModel ? ` · último modelo que funcionó: ${s.goodModel}` : '');
   $('#g-kcal').value = s.goals.kcal; $('#g-p').value = s.goals.p; $('#g-c').value = s.goals.c; $('#g-f').value = s.goals.f;
   $('#s-key').value = s.apiKey;
+  $('#s-claude').value = s.claudeKey || '';
   const sel = $('#s-model');
   if (![...sel.options].some((o) => o.value === s.model)) sel.innerHTML = `<option>${esc(s.model)}</option>` + sel.innerHTML;
   sel.value = s.model;
@@ -184,6 +187,7 @@ $('#btn-guardar-ajustes').addEventListener('click', () => {
   const n = (id, def) => Math.max(0, Number($(id).value) || def);
   db.settings.goals = { kcal: n('#g-kcal', 2500), p: n('#g-p', 160), c: n('#g-c', 280), f: n('#g-f', 75) };
   db.settings.apiKey = $('#s-key').value.trim();
+  db.settings.claudeKey = $('#s-claude').value.trim();
   db.settings.model = $('#s-model').value || DEFAULT_MODEL;
   save(); toast('Ajustes guardados'); show('hoy');
 });
@@ -209,7 +213,7 @@ $('#btn-probar').addEventListener('click', async () => {
 });
 
 $('#btn-export').addEventListener('click', async () => {
-  const data = JSON.stringify({ ...db, settings: { ...db.settings, apiKey: '' } }, null, 1);
+  const data = JSON.stringify({ ...db, settings: { ...db.settings, apiKey: '', claudeKey: '' } }, null, 1);
   const name = `macros-${dayKey()}.json`;
   const file = new File([data], name, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -226,9 +230,10 @@ $('#import-input').addEventListener('change', async (ev) => {
   try {
     const d = JSON.parse(await f.text());
     if (!d.entries || !d.foods) throw new Error('formato');
-    const key = db.settings.apiKey;
+    const key = db.settings.apiKey, ckey = db.settings.claudeKey;
     db = Object.assign(blank(), d);
     if (!db.settings.apiKey) db.settings.apiKey = key;
+    if (!db.settings.claudeKey) db.settings.claudeKey = ckey;
     save(); renderAjustes(); toast(`Importado: ${db.entries.length} comidas`);
   } catch (e) { toast('Ese archivo no es una copia válida'); }
 });
@@ -240,14 +245,14 @@ let pending = null; // {img: dataURL|null}
 $('#photo-input').addEventListener('change', async (ev) => {
   const f = ev.target.files[0]; ev.target.value = '';
   if (!f) return;
-  if (!db.settings.apiKey) { toast('Primero pon tu clave de Gemini en Ajustes'); show('ajustes'); return; }
+  if (!hasKey()) { toast('Primero pon tu clave de Claude en Ajustes'); show('ajustes'); return; }
   try {
     const img = await shrink(f);
     openNote(img);
   } catch (e) { toast('No he podido leer la foto'); }
 });
 $('#btn-escribir').addEventListener('click', () => {
-  if (!db.settings.apiKey) { toast('Primero pon tu clave de Gemini en Ajustes'); show('ajustes'); return; }
+  if (!hasKey()) { toast('Primero pon tu clave de Claude en Ajustes'); show('ajustes'); return; }
   openNote(null);
 });
 
@@ -285,7 +290,108 @@ function shrink(file, max = 1024) {
   });
 }
 
-/* ---------- Gemini ---------- */
+/* ---------- IA: Claude Haiku primero, Gemini de reserva ---------- */
+
+const hasKey = () => !!(db.settings.claudeKey || db.settings.apiKey);
+
+const CLAUDE_SCHEMA = {
+  type: 'object',
+  properties: {
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          match_id: { type: 'string' },
+          grams_from_note: { type: 'number' },
+          grams_estimate: { type: 'number' },
+          kcal: { type: 'number' }, protein: { type: 'number' }, carbs: { type: 'number' }, fat: { type: 'number' },
+          packaged: { type: 'boolean' },
+          brand: { type: 'string' },
+          search_terms: { type: 'string' },
+          unit_name: { type: 'string' },
+          unit_grams: { type: 'number' },
+          units: { type: 'number' },
+        },
+        required: ['name', 'grams_estimate', 'kcal', 'protein', 'carbs', 'fat', 'packaged', 'search_terms'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['items'],
+  additionalProperties: false,
+};
+
+let claudeClient = null, claudeClientKey = null, AnthropicSDK = null;
+async function claude() {
+  if (!AnthropicSDK) AnthropicSDK = (await import(ANTHROPIC_SDK)).default;
+  if (!claudeClient || claudeClientKey !== db.settings.claudeKey) {
+    // La clave es del propio usuario y vive solo en su móvil: por eso se permite llamar desde el navegador.
+    claudeClient = new AnthropicSDK({ apiKey: db.settings.claudeKey, dangerouslyAllowBrowser: true, maxRetries: 2, timeout: 60_000 });
+    claudeClientKey = db.settings.claudeKey;
+  }
+  return { client: claudeClient, Anthropic: AnthropicSDK };
+}
+
+async function callClaude(img, note) {
+  const { client } = await claude();
+  const content = [];
+  if (img) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img.split(',')[1] } });
+  content.push({ type: 'text', text: prompt(note) + '\n\nSi un campo opcional no aplica, no lo incluyas (en vez de null).' });
+  const msg = await client.messages.create({
+    model: CLAUDE_MODEL,
+    max_tokens: 16000,
+    messages: [{ role: 'user', content }],
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: CLAUDE_SCHEMA } },
+  });
+  if (msg.stop_reason === 'refusal') throw new Error('Claude no ha querido analizar esta foto');
+  if (msg.stop_reason === 'max_tokens') throw new Error('La respuesta de Claude se ha cortado');
+  const txt = msg.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+  return JSON.parse(txt).items || [];
+}
+
+function claudeErrorText(e, Anthropic) {
+  if (Anthropic && e instanceof Anthropic.AuthenticationError) return 'La clave de Claude no es válida';
+  if (Anthropic && e instanceof Anthropic.PermissionDeniedError) return 'La clave de Claude no tiene permiso';
+  if (Anthropic && e instanceof Anthropic.RateLimitError) return 'Demasiadas fotos seguidas, espera un momento';
+  if (Anthropic && e instanceof Anthropic.BadRequestError && /credit|balance/i.test(e.message)) return 'Se ha acabado el saldo de Claude (recárgalo en platform.claude.com)';
+  if (Anthropic && e instanceof Anthropic.APIConnectionError) return 'Sin conexión con Claude';
+  if (Anthropic && e instanceof Anthropic.APIError) return `Claude: ${e.message}`;
+  return e.message || String(e);
+}
+
+async function callAI(img, note) {
+  if (db.settings.claudeKey) {
+    try {
+      return await callClaude(img, note);
+    } catch (e) {
+      const why = claudeErrorText(e, AnthropicSDK);
+      if (!db.settings.apiKey) throw new Error(why);
+      loadingMsg('Claude ha fallado, probando con Gemini…');
+      try { return await callGemini(img, note); } catch (e2) { throw new Error(`${why}. Gemini tampoco: ${e2.message}`); }
+    }
+  }
+  return callGemini(img, note);
+}
+
+$('#btn-probar-claude').addEventListener('click', async () => {
+  const key = $('#s-claude').value.trim(), msg = $('#probar-claude-msg');
+  if (!key) { msg.textContent = 'Pega primero la clave.'; return; }
+  msg.textContent = 'Probando…';
+  const prev = db.settings.claudeKey;
+  db.settings.claudeKey = key;
+  let Anthropic = null;
+  try {
+    const c = await claude(); Anthropic = c.Anthropic;
+    await c.client.models.retrieve(CLAUDE_MODEL); // no gasta saldo
+    msg.textContent = 'La clave funciona. Dale a «Guardar ajustes».';
+  } catch (e) {
+    msg.textContent = 'No funciona: ' + claudeErrorText(e, Anthropic);
+  } finally { db.settings.claudeKey = prev; }
+});
+
+/* ---------- Gemini (reserva) ---------- */
 
 const SCHEMA = {
   type: 'OBJECT',
@@ -405,7 +511,7 @@ async function analyze(img, note) {
   $('#sheet-title').textContent = 'Analizando…';
   $('#sheet-body').innerHTML = `${img ? `<img class="review-img" src="${img}" alt="">` : ''}<div class="loading"><div class="spinner"></div>Mirando qué hay en el plato…</div>`;
   try {
-    const found = await callGemini(img, note);
+    const found = await callAI(img, note);
     if (!review) return; // cancelado
     review.items = found.map(toItem);
     if (!review.items.length) toast('No he reconocido comida. Añádela a mano.');
@@ -578,7 +684,7 @@ async function addManual() {
   }
   const btn = $('#add-btn'); btn.disabled = true; btn.textContent = '…';
   try {
-    const found = await callGemini(null, name);
+    const found = await callAI(null, name);
     found.forEach((x) => review.items.push(toItem(x)));
     renderReview();
   } catch (e) { toast('No he podido buscarlo: ' + e.message); btn.disabled = false; btn.textContent = 'Añadir'; }
@@ -679,5 +785,5 @@ function saveReview() {
 /* ---------- Arranque ---------- */
 
 renderHoy();
-if (!db.settings.apiKey) setTimeout(() => toast('Empieza poniendo tu clave de Gemini en Ajustes', 4000), 600);
+if (!hasKey()) setTimeout(() => toast('Empieza poniendo tu clave de Claude en Ajustes', 4000), 600);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

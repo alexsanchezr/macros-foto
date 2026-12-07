@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 <title>Macros</title>
 </head>
 <body>
@@ -54,8 +54,16 @@
   </section>
 
   <section class="card">
-    <h2>Clave de Gemini</h2>
-    <p class="hint">Se guarda solo en este móvil. Se saca gratis en aistudio.google.com → «Get API key».</p>
+    <h2>Clave de Claude</h2>
+    <p class="hint">La IA principal (Claude Haiku 5.5). Se guarda solo en este móvil. Se saca en platform.claude.com → API Keys.</p>
+    <input type="password" id="s-claude" autocomplete="off" placeholder="sk-ant-…">
+    <button class="btn-ghost" id="btn-probar-claude" style="margin-top:10px">Probar clave</button>
+    <p class="hint" id="probar-claude-msg"></p>
+  </section>
+
+  <section class="card">
+    <h2>Clave de Gemini (reserva)</h2>
+    <p class="hint">Opcional. Solo se usa si Claude falla. Se saca gratis en aistudio.google.com → «Get API key».</p>
     <input type="password" id="s-key" autocomplete="off" placeholder="AIza…">
     <label class="small">Modelo
       <select id="s-model"></select>
@@ -116,6 +124,6 @@
 
 <div id="toast" hidden></div>
 
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
