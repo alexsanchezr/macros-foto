@@ -323,21 +323,44 @@ ${known}
 Nota del usuario: ${note || '(sin nota)'}`;
 }
 
+// Si un modelo está saturado o sin cupo, se reintenta y se pasa al siguiente.
+const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function loadingMsg(t) { const el = $('#sheet-body .loading'); if (el) el.lastChild.textContent = t; }
+
 async function callGemini(img, note) {
   const parts = [{ text: prompt(note) }];
   if (img) parts.push({ inline_data: { mime_type: 'image/jpeg', data: img.split(',')[1] } });
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(db.settings.model || DEFAULT_MODEL)}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': db.settings.apiKey },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts }],
-      generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0.2 },
-    }),
+  const body = JSON.stringify({
+    contents: [{ role: 'user', parts }],
+    generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0.2 },
   });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.error?.message || `Error ${r.status}`);
-  const txt = d.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-  return JSON.parse(txt).items || [];
+  const models = [...new Set([db.settings.model || DEFAULT_MODEL, ...FALLBACK_MODELS])];
+  let lastErr;
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let r, d;
+      try {
+        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': db.settings.apiKey }, body,
+        });
+        d = await r.json().catch(() => ({}));
+      } catch (e) { throw new Error('Sin conexión a internet'); }
+      if (r.ok) {
+        const txt = d.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+        try { return JSON.parse(txt).items || []; } catch (e) { lastErr = new Error('Respuesta rara de Gemini'); continue; }
+      }
+      lastErr = new Error(d.error?.message || `Error ${r.status}`);
+      const busy = r.status === 503 || r.status === 500 || r.status === 429;
+      const missing = r.status === 404;
+      if (!busy && !missing) throw lastErr; // clave mala, petición mal hecha…: no sirve reintentar
+      if (missing || r.status === 429) break; // ese modelo no existe o sin cupo: al siguiente
+      loadingMsg('Gemini va saturado, reintentando…');
+      await sleep(1500);
+    }
+    loadingMsg('Probando con otro modelo de Gemini…');
+  }
+  throw new Error('Gemini está saturado ahora mismo. Prueba en un minuto. (' + lastErr.message + ')');
 }
 
 /* ---------- Revisión ---------- */
