@@ -16,14 +16,15 @@ const STORES = {
   'Otro': null,
 };
 const DEFAULT_MODEL = 'gemini-flash-latest';
-const APP_VERSION = 'v5';
+const APP_VERSION = 'v6';
 const CLAUDE_MODEL = 'claude-haiku-5-5';
 const ANTHROPIC_SDK = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.18.0/+esm';
 
 const blank = () => ({
-  settings: { claudeKey: '', apiKey: '', model: DEFAULT_MODEL, goals: { kcal: 2500, p: 160, c: 280, f: 75 } },
+  settings: { claudeKey: '', apiKey: '', model: DEFAULT_MODEL, goals: { kcal: 2500, p: 160, c: 280, f: 75 }, phase: 'deficit', weight: null },
   foods: {},   // id -> {id, name, store, per100, grams:[], uses, offName}
   entries: [], // {id, ts, date, meal, items:[{foodId, name, grams, store, per100}]}
+  gym: { routines: [], workouts: [], custom: {}, active: null }, // ver gym.js
 });
 
 let db = load();
@@ -87,6 +88,7 @@ function show(view) {
   document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== 'view-' + view));
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
   if (view === 'hoy') renderHoy();
+  if (view === 'gym') renderGym();
   if (view === 'historial') renderHistorial();
   if (view === 'ajustes') renderAjustes();
   window.scrollTo(0, 0);
@@ -114,6 +116,7 @@ function renderHoy() {
       ${[['p', 'Proteína'], ['c', 'Hidratos'], ['f', 'Grasa']].map(([k, n]) => `
         <div class="macro ${k}"><small>${n}</small><b>${r0(t[k])}</b><small style="display:inline"> / ${g[k]} g</small>${bar(t[k], g[k])}</div>`).join('')}
     </div>`;
+  $('#hoy-gym').innerHTML = typeof gymTodayCard === 'function' ? gymTodayCard() : '';
   $('#hoy-lista').innerHTML = entries.length
     ? entries.slice().reverse().map(mealCard).join('')
     : `<p class="empty">Aún no has apuntado nada hoy.</p>`;
@@ -148,14 +151,15 @@ document.addEventListener('click', (ev) => {
 function renderHistorial() {
   const byDay = {};
   db.entries.forEach((e) => (byDay[e.date] = byDay[e.date] || []).push(e));
-  const days = Object.keys(byDay).sort().reverse().slice(0, 60);
+  const wDays = (db.gym?.workouts || []).map((w) => w.date);
+  const days = [...new Set([...Object.keys(byDay), ...wDays])].sort().reverse().slice(0, 60);
   if (!days.length) { $('#historial-lista').innerHTML = `<p class="empty">Todavía no hay días guardados.</p>`; return; }
   const g = db.settings.goals;
   $('#historial-lista').innerHTML = days.map((d) => {
-    const t = sum(byDay[d].flatMap((e) => e.items));
+    const t = sum((byDay[d] || []).flatMap((e) => e.items));
     const label = new Date(d + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
-    return `<details class="day"><summary><strong>${label}</strong><span>${r0(t.kcal)}/${g.kcal} kcal · ${r0(t.p)}/${g.p} P</span></summary>
-      ${byDay[d].map(mealCard).join('')}</details>`;
+    return `<details class="day"><summary><strong>${label}${gymDayTag(d)}</strong><span>${byDay[d] ? `${r0(t.kcal)}/${g.kcal} kcal · ${r0(t.p)}/${g.p} P` : 'sin comidas apuntadas'}</span></summary>
+      ${gymDayHtml(d)}${(byDay[d] || []).map(mealCard).join('')}</details>`;
   }).join('');
 }
 
@@ -165,6 +169,9 @@ function renderAjustes() {
   const s = db.settings;
   $('#app-version').textContent = `Macros ${APP_VERSION}` + (s.goodModel ? ` · último modelo que funcionó: ${s.goodModel}` : '');
   $('#g-kcal').value = s.goals.kcal; $('#g-p').value = s.goals.p; $('#g-c').value = s.goals.c; $('#g-f').value = s.goals.f;
+  $('#s-phase').value = s.phase || 'deficit';
+  $('#s-weight').value = s.weight ? String(s.weight).replace('.', ',') : '';
+  phaseTip();
   $('#s-key').value = s.apiKey;
   $('#s-claude').value = s.claudeKey || '';
   const sel = $('#s-model');
@@ -183,12 +190,33 @@ $('#foods-lista').addEventListener('click', (ev) => {
   delete db.foods[b.dataset.forget]; save(); renderAjustes();
 });
 
+// Proteína orientativa por fase: más alta en déficit para no perder músculo.
+const PROT_PER_KG = { deficit: 2.2, volumen: 1.8, mantener: 2 };
+function phaseTip() {
+  const ph = $('#s-phase').value, w = parseFloat($('#s-weight').value.replace(',', '.'));
+  const kcal = { deficit: 'Calorías: unas 300–500 por debajo de tu mantenimiento. En déficit es normal que la fuerza suba más despacio; la app tarda más en proponerte descargas.',
+    volumen: 'Calorías: unas 200–300 por encima de tu mantenimiento, para ganar músculo sin perder la definición. Si subes más de ~0,5 kg al mes, baja un poco.',
+    mantener: 'Calorías: las de tu mantenimiento.' }[ph];
+  const btn = $('#btn-phase-p');
+  if (w > 0) {
+    const p = Math.round((w * PROT_PER_KG[ph]) / 5) * 5;
+    $('#phase-tip').textContent = `Proteína recomendada: unos ${p} g al día (${PROT_PER_KG[ph].toLocaleString('es-ES')} g por kilo). ${kcal}`;
+    btn.hidden = Number($('#g-p').value) === p; btn.textContent = `Poner ${p} g como objetivo de proteína`; btn.dataset.p = p;
+  } else { $('#phase-tip').textContent = 'Pon tu peso y te digo cuánta proteína te toca. ' + kcal; btn.hidden = true; }
+}
+$('#s-phase').addEventListener('change', phaseTip);
+$('#s-weight').addEventListener('input', phaseTip);
+$('#g-p').addEventListener('input', phaseTip);
+$('#btn-phase-p').addEventListener('click', (ev) => { $('#g-p').value = ev.target.dataset.p; phaseTip(); toast('Dale a «Guardar ajustes» para aplicarlo'); });
+
 $('#btn-guardar-ajustes').addEventListener('click', () => {
   const n = (id, def) => Math.max(0, Number($(id).value) || def);
   db.settings.goals = { kcal: n('#g-kcal', 2500), p: n('#g-p', 160), c: n('#g-c', 280), f: n('#g-f', 75) };
   db.settings.apiKey = $('#s-key').value.trim();
   db.settings.claudeKey = $('#s-claude').value.trim();
   db.settings.model = $('#s-model').value || DEFAULT_MODEL;
+  db.settings.phase = $('#s-phase').value;
+  db.settings.weight = parseFloat($('#s-weight').value.replace(',', '.')) || null;
   save(); toast('Ajustes guardados'); show('hoy');
 });
 
@@ -234,7 +262,7 @@ $('#import-input').addEventListener('change', async (ev) => {
     db = Object.assign(blank(), d);
     if (!db.settings.apiKey) db.settings.apiKey = key;
     if (!db.settings.claudeKey) db.settings.claudeKey = ckey;
-    save(); renderAjustes(); toast(`Importado: ${db.entries.length} comidas`);
+    save(); renderAjustes(); toast(`Importado: ${db.entries.length} comidas y ${db.gym?.workouts?.length || 0} entrenos`);
   } catch (e) { toast('Ese archivo no es una copia válida'); }
 });
 
@@ -784,6 +812,5 @@ function saveReview() {
 
 /* ---------- Arranque ---------- */
 
-renderHoy();
 if (!hasKey()) setTimeout(() => toast('Empieza poniendo tu clave de Claude en Ajustes', 4000), 600);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

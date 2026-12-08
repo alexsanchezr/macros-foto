@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=6">
 <title>Macros</title>
 </head>
 <body>
@@ -22,6 +22,7 @@
   </header>
 
   <section class="goals" id="goals"></section>
+  <section id="hoy-gym"></section>
 
   <section class="actions">
     <label class="btn-photo">
@@ -33,6 +34,10 @@
   </section>
 
   <section id="hoy-lista" class="meals"></section>
+</main>
+
+<main id="view-gym" class="view" hidden>
+  <div id="gym-body"></div>
 </main>
 
 <main id="view-historial" class="view" hidden>
@@ -51,6 +56,16 @@
       <label>Hidratos (g)<input type="number" inputmode="numeric" id="g-c"></label>
       <label>Grasa (g)<input type="number" inputmode="numeric" id="g-f"></label>
     </div>
+  </section>
+
+  <section class="card">
+    <h2>Gym y fase</h2>
+    <div class="grid4">
+      <label>Fase<select id="s-phase"><option value="deficit">Déficit</option><option value="volumen">Volumen limpio</option><option value="mantener">Mantenimiento</option></select></label>
+      <label>Tu peso (kg)<input type="text" inputmode="decimal" id="s-weight"></label>
+    </div>
+    <p class="hint" id="phase-tip"></p>
+    <button class="btn-ghost" id="btn-phase-p" hidden></button>
   </section>
 
   <section class="card">
@@ -116,14 +131,53 @@
   </div>
 </div>
 
+<!-- Gym: rutinas, progreso, resumen -->
+<div id="gsheet" class="sheet" hidden>
+  <div class="sheet-inner">
+    <header class="sheet-top">
+      <button class="link" id="gsheet-close">Cerrar</button>
+      <strong id="gsheet-title"></strong>
+      <span></span>
+    </header>
+    <div id="gsheet-body"></div>
+  </div>
+</div>
+
+<!-- Gym: elegir ejercicio -->
+<div id="picker" class="sheet" hidden>
+  <div class="sheet-inner">
+    <header class="sheet-top">
+      <button class="link" id="picker-close">Cancelar</button>
+      <strong>Añadir ejercicio</strong>
+      <span></span>
+    </header>
+    <input id="picker-q" type="search" placeholder="Buscar o escribir uno nuevo" autocomplete="off" aria-label="Buscar ejercicio">
+    <div id="picker-chips" class="chips"></div>
+    <div id="picker-list"></div>
+  </div>
+</div>
+
+<!-- Gym: temporizador de descanso -->
+<div id="rest" hidden>
+  <div class="rest-track"><i id="rest-fill"></i></div>
+  <div class="rest-row">
+    <button data-r="-15">−15</button>
+    <strong id="rest-t" class="num"></strong>
+    <button data-r="15">+15</button>
+    <button data-r="skip">Saltar</button>
+  </div>
+</div>
+
 <nav class="tabs">
   <button data-view="hoy" class="on">Hoy</button>
+  <button data-view="gym">Gym</button>
   <button data-view="historial">Historial</button>
   <button data-view="ajustes">Ajustes</button>
 </nav>
 
 <div id="toast" hidden></div>
 
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
+<script src="gym.js?v=6"></script>
 </body>
 </html>
