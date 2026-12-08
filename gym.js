@@ -605,9 +605,8 @@ function undoLast() {
   save(); hidePR(); hideUndo(); renderGym();
 }
 let undoT;
-function showUndo() { const u = $('#undo'); u.hidden = false; clearTimeout(undoT); undoT = setTimeout(hideUndo, 5000); }
+function showUndo() { offerUndo('Serie guardada', undoLast); }
 function hideUndo() { $('#undo').hidden = true; }
-$('#undo').addEventListener('click', undoLast);
 
 function moveEx(d) {
   const a = G().active, c = curSet(a); if (!a || !a.exercises.length) return;
@@ -934,7 +933,7 @@ function renderGymHome() {
       <button class="btn-ghost" data-g="start" data-id="${plan.next.id}">Entrenar ${esc(plan.next.name)} igualmente</button></section>`;
   else {
     const r = plan.r, it = r.items[0], e0 = it && newExEntry(it.exId, { rid: r.id, sets: it.sets, reps: it.reps });
-    const first = e0 ? (exById(it.exId).bw ? `${valReps(e0.sets[0])} reps` : `${fmtKg(valKg(e0.sets[0])) || '?'} × ${valReps(e0.sets[0]) || '?'}`) : '';
+    const first = e0 ? (exById(it.exId).bw ? `${valReps(e0.sets[0])} reps` : valKg(e0.sets[0]) > 0 ? `${fmtKg(valKg(e0.sets[0]))} × ${valReps(e0.sets[0]) || '?'}` : `${it.sets} × ${esc(String(it.reps))}`) : '';
     const last = sorted().reverse().find((w) => w.routineId === r.id);
     const mins = last ? Math.round((last.end - last.start) / 60000) : r.items.length * 9;
     today = `<section class="today"><small>Hoy, ${new Date().toLocaleDateString('es-ES', { weekday: 'long' })} · ${plan.rotation ? 'te toca' : 'toca'}</small>
@@ -1236,13 +1235,24 @@ function openMuscle(m) {
 
 function gymTodayCard() {
   const g = db.gym; if (!g) return '';
-  if (g.active) return `<button class="gym-today" data-g="go-gym"><span><small>Entreno en marcha</small><b>${esc(g.active.name)}</b></span><span class="go">Volver →</span></button>`;
+  const row = (title, sub, go) => `<button class="gym-row" data-g="go-gym"><i class="plate" aria-hidden="true"></i><span><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="go">${go}</span></button>`;
+  if (g.active) return row(esc(g.active.name), 'Entreno en marcha', 'Volver ›');
   const ws = (g.workouts || []).filter((w) => w.date === dayKey());
-  if (!ws.length) return '';
-  const goal = db.settings.goals.p, left = goal - dayProtein(dayKey());
-  const sets = ws.reduce((t, w) => t + setCount(w), 0), vol = ws.reduce((t, w) => t + volume(w), 0);
-  return `<button class="gym-today" data-g="go-gym"><span><small>Hoy has entrenado</small><b>${esc(ws.map((w) => w.name).join(' + '))}</b><small>${sets} series · ${fmtInt(vol)} kg</small></span>
-    <span class="go">${left > 0 ? `Faltan ${r0(left)} g<br>de proteína` : 'Proteína<br>cumplida'}</span></button>`;
+  if (ws.length) {
+    const sets = ws.reduce((t, w) => t + setCount(w), 0), vol = ws.reduce((t, w) => t + volume(w), 0);
+    return row(`${esc(ws.map((w) => w.name).join(' + '))} hecho`, `${sets} series · ${fmtInt(vol)} kg`, '›');
+  }
+  const plan = todayPlan();
+  if (!plan || plan.rest) return '';
+  const r = plan.r, it = r.items[0];
+  let sub = `${r.items.length} ${r.items.length === 1 ? 'ejercicio' : 'ejercicios'}`;
+  if (it) {
+    const ex = exById(it.exId), e0 = newExEntry(it.exId, { rid: r.id, sets: it.sets, reps: it.reps });
+    const kg = valKg(e0.sets[0]);
+    const first = ex.bw ? `${valReps(e0.sets[0])} reps` : kg > 0 ? `${fmtKg(kg)} × ${valReps(e0.sets[0]) || '?'}` : `${it.sets} series de ${esc(String(it.reps))}`;
+    sub = `Empiezas con ${esc(short(ex).toLowerCase())}: ${first}`;
+  }
+  return row(`Hoy toca ${esc(r.name)}`, sub, '›');
 }
 function gymDayHtml(date) { return (db.gym?.workouts || []).filter((w) => w.date === date).map(workoutCard).join(''); }
 const gymDayTag = (date) => ((db.gym?.workouts || []).some((w) => w.date === date) ? ' <span class="tag gym">Gym</span>' : '');

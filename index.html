@@ -14,29 +14,30 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="stylesheet" href="styles.css?v=8">
 <title>Macros</title>
 </head>
 <body>
 
 <main id="view-hoy" class="view">
-  <header class="top">
-    <h1 id="hoy-fecha">Hoy</h1>
-  </header>
+  <header><h1 class="date" id="hoy-fecha">Hoy</h1></header>
 
-  <section class="goals" id="goals"></section>
+  <section id="goals" aria-live="polite"></section>
   <section id="hoy-gym"></section>
+  <section id="hoy-lista"></section>
 
-  <section class="actions">
-    <label class="btn-photo">
+  <div class="fab-row">
+    <div class="fab-in">
       <input type="file" accept="image/*" id="photo-input" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-      Foto de la comida
-    </label>
-    <button class="btn-ghost" id="btn-escribir">Escribir sin foto</button>
-  </section>
-
-  <section id="hoy-lista" class="meals"></section>
+      <button class="btn-photo fab" id="btn-foto">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        Foto de la comida
+      </button>
+      <button class="fab-2" id="btn-escribir" aria-label="Escribir sin foto">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>
+      </button>
+    </div>
+  </div>
 </main>
 
 <main id="view-gym" class="view" hidden>
@@ -52,46 +53,26 @@
   <header class="top"><h1>Ajustes</h1></header>
 
   <section class="card">
-    <h2>Objetivos diarios</h2>
-    <div class="grid4">
-      <label>Kcal<input type="number" inputmode="numeric" id="g-kcal"></label>
-      <label>Proteína (g)<input type="number" inputmode="numeric" id="g-p"></label>
-      <label>Hidratos (g)<input type="number" inputmode="numeric" id="g-c"></label>
-      <label>Grasa (g)<input type="number" inputmode="numeric" id="g-f"></label>
+    <h2>Tu plan</h2>
+    <input type="hidden" id="s-phase" value="deficit">
+    <div class="seg" role="radiogroup" aria-label="Fase" id="phase-seg">
+      <button role="radio" data-ph="deficit">Déficit</button>
+      <button role="radio" data-ph="volumen">Volumen</button>
+      <button role="radio" data-ph="mantener">Mantener</button>
     </div>
-  </section>
-
-  <section class="card">
-    <h2>Gym y fase</h2>
     <div class="grid4">
-      <label>Fase<select id="s-phase"><option value="deficit">Déficit</option><option value="volumen">Volumen limpio</option><option value="mantener">Mantenimiento</option></select></label>
-      <label>Tu peso (kg)<input type="text" inputmode="decimal" id="s-weight"></label>
+      <label class="fld">Kcal al día<input type="text" inputmode="numeric" id="g-kcal" autocomplete="off"></label>
+      <label class="fld">Tu peso (kg)<input type="text" inputmode="decimal" id="s-weight" autocomplete="off"></label>
+      <label class="fld p">Proteína (g)<input type="text" inputmode="numeric" id="g-p" autocomplete="off"></label>
+      <label class="fld">Hidratos (g)<input type="text" inputmode="numeric" id="g-c" autocomplete="off"></label>
+      <label class="fld">Grasa (g)<input type="text" inputmode="numeric" id="g-f" autocomplete="off"></label>
     </div>
-    <p class="hint" id="phase-tip"></p>
+    <p class="hint" id="phase-tip" style="margin-top:12px"></p>
     <button class="btn-ghost" id="btn-phase-p" hidden></button>
   </section>
 
   <section class="card">
-    <h2>Clave de Claude</h2>
-    <p class="hint">La IA principal (Claude Haiku 5.5). Se guarda solo en este móvil. Se saca en platform.claude.com → API Keys.</p>
-    <input type="password" id="s-claude" autocomplete="off" placeholder="sk-ant-…">
-    <button class="btn-ghost" id="btn-probar-claude" style="margin-top:10px">Probar clave</button>
-    <p class="hint" id="probar-claude-msg"></p>
-  </section>
-
-  <section class="card">
-    <h2>Clave de Gemini (reserva)</h2>
-    <p class="hint">Opcional. Solo se usa si Claude falla. Se saca gratis en aistudio.google.com → «Get API key».</p>
-    <input type="password" id="s-key" autocomplete="off" placeholder="AIza…">
-    <label class="small">Modelo
-      <select id="s-model"></select>
-    </label>
-    <button class="btn-ghost" id="btn-probar">Probar clave</button>
-    <p class="hint" id="probar-msg"></p>
-  </section>
-
-  <section class="card">
-    <h2>Alimentos aprendidos</h2>
+    <h2>Lo que la app ha aprendido</h2>
     <div id="foods-lista"></div>
   </section>
 
@@ -100,20 +81,37 @@
     <p class="hint">Tus datos viven en este móvil. Guarda una copia de vez en cuando (en Archivos o iCloud).</p>
     <div class="row">
       <button class="btn-ghost" id="btn-export">Exportar</button>
-      <label class="btn-ghost">Importar<input type="file" accept="application/json,.json" id="import-input" hidden></label>
+      <button class="btn-ghost" id="btn-import">Importar</button>
+      <input type="file" accept="application/json,.json" id="import-input" hidden>
     </div>
   </section>
 
-  <button class="btn-main" id="btn-guardar-ajustes">Guardar ajustes</button>
+  <details class="card keys" id="keys">
+    <summary><b class="s17">Claves de IA</b><span id="keys-state"></span></summary>
+    <h3>Claude</h3>
+    <p class="hint">La IA principal (Claude Haiku 5.5). Se guarda solo en este móvil. Se saca en platform.claude.com → API Keys.</p>
+    <input type="password" id="s-claude" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…" aria-label="Clave de Claude">
+    <button class="btn-ghost" id="btn-probar-claude" style="margin-top:10px">Probar clave</button>
+    <p class="hint" id="probar-claude-msg"></p>
+    <h3>Gemini, por si falla Claude</h3>
+    <p class="hint">Opcional. Se saca gratis en aistudio.google.com → «Get API key».</p>
+    <input type="password" id="s-key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…" aria-label="Clave de Gemini">
+    <label class="small">Modelo
+      <select id="s-model"></select>
+    </label>
+    <button class="btn-ghost" id="btn-probar" style="margin-top:10px">Probar clave</button>
+    <p class="hint" id="probar-msg"></p>
+  </details>
+
   <p class="hint" id="app-version" style="text-align:center;margin-top:16px"></p>
 </main>
 
 <!-- Revisión de una comida -->
-<div id="sheet" class="sheet" hidden>
+<div id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-title">
   <div class="sheet-inner">
     <header class="sheet-top">
       <button class="link" id="sheet-cancel">Cancelar</button>
-      <strong id="sheet-title">Revisar comida</strong>
+      <strong id="sheet-title" tabindex="-1">Revisar comida</strong>
       <span></span>
     </header>
     <div id="sheet-body"></div>
@@ -121,15 +119,15 @@
 </div>
 
 <!-- Escribir sin foto / nota con la foto -->
-<div id="note" class="sheet" hidden>
+<div id="note" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="note-title">
   <div class="sheet-inner">
     <header class="sheet-top">
       <button class="link" id="note-cancel">Cancelar</button>
-      <strong id="note-title">¿Qué has comido?</strong>
+      <strong id="note-title" tabindex="-1">¿Qué has comido?</strong>
       <span></span>
     </header>
     <img id="note-img" alt="" hidden>
-    <textarea id="note-text" rows="3" placeholder="Opcional: «arroz 150, pollo 200»"></textarea>
+    <textarea id="note-text" rows="3" aria-labelledby="note-title" placeholder="Opcional: «arroz 150, pollo 200»"></textarea>
     <button class="btn-main" id="note-go">Analizar</button>
   </div>
 </div>
@@ -172,7 +170,7 @@
 </div>
 
 <nav class="tabs">
-  <button data-view="hoy" class="on">Hoy</button>
+  <button data-view="hoy" class="on" aria-current="page">Hoy</button>
   <button data-view="gym">Gym</button>
   <button data-view="historial">Historial</button>
   <button data-view="ajustes">Ajustes</button>
@@ -185,7 +183,7 @@
 
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="app.js?v=7"></script>
-<script src="gym.js?v=7"></script>
+<script src="app.js?v=8"></script>
+<script src="gym.js?v=8"></script>
 </body>
 </html>
