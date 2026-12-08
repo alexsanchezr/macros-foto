@@ -16,7 +16,7 @@ const STORES = {
   'Otro': null,
 };
 const DEFAULT_MODEL = 'gemini-flash-latest';
-const APP_VERSION = 'v6';
+const APP_VERSION = 'v7';
 const CLAUDE_MODEL = 'claude-haiku-5-5';
 const ANTHROPIC_SDK = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.18.0/+esm';
 
@@ -85,6 +85,14 @@ function toast(msg, ms = 2600) {
 
 document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
 function show(view) {
+  // Fundido corto al cambiar de pestaña donde el navegador lo permite (iOS 18+)
+  if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !document.querySelector('.view:not([hidden])#view-' + view)) {
+    document.startViewTransition(() => showNow(view));
+    return;
+  }
+  showNow(view);
+}
+function showNow(view) {
   document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== 'view-' + view));
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
   if (view === 'hoy') renderHoy();

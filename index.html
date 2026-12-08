@@ -11,7 +11,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<link rel="stylesheet" href="styles.css?v=7">
 <title>Macros</title>
 </head>
 <body>
@@ -161,9 +164,9 @@
 <div id="rest" hidden>
   <div class="rest-track"><i id="rest-fill"></i></div>
   <div class="rest-row">
-    <button data-r="-15">−15</button>
+    <button data-r="-15" aria-label="Quitar 15 segundos">−15</button>
     <strong id="rest-t" class="num"></strong>
-    <button data-r="15">+15</button>
+    <button data-r="15" aria-label="Añadir 15 segundos">+15</button>
     <button data-r="skip">Saltar</button>
   </div>
 </div>
@@ -175,9 +178,14 @@
   <button data-view="ajustes">Ajustes</button>
 </nav>
 
-<div id="toast" hidden></div>
+<!-- Gym: modo serie, récord y deshacer -->
+<div id="focus" hidden></div>
+<div id="prfx" hidden role="dialog" aria-label="Récord"></div>
+<button id="undo" hidden>Serie guardada <b>Deshacer</b></button>
 
-<script src="app.js?v=6"></script>
-<script src="gym.js?v=6"></script>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="app.js?v=7"></script>
+<script src="gym.js?v=7"></script>
 </body>
 </html>
