@@ -1,3 +1,5 @@
+/* Archivo (SIL Open Font License), servida desde la propia app: funciona sin conexión */
+@font-face { font-family: Archivo; src: url(archivo.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-style: normal; font-display: swap; }
 :root {
   --font: Archivo, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   --bg: #121310;
@@ -583,3 +585,4 @@ body:has(#view-hoy:not([hidden])) #toast { bottom: calc(150px + env(safe-area-in
 .dbar.line { height: 12px; }
 .f-rest .did { margin-top: auto; }
 .f-rest .ctr { margin-top: 16px; }
+.dbar .free:first-child { border-left: 1px dashed var(--ctl); border-radius: 6px; }

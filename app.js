@@ -16,7 +16,7 @@ const STORES = {
   'Otro': null,
 };
 const DEFAULT_MODEL = 'gemini-flash-latest';
-const APP_VERSION = 'v9';
+const APP_VERSION = 'v9.1';
 const CLAUDE_MODEL = 'claude-haiku-5-5';
 const ANTHROPIC_SDK = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.18.0/+esm';
 
