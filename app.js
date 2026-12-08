@@ -16,7 +16,7 @@ const STORES = {
   'Otro': null,
 };
 const DEFAULT_MODEL = 'gemini-flash-latest';
-const APP_VERSION = 'v8';
+const APP_VERSION = 'v9';
 const CLAUDE_MODEL = 'claude-haiku-5-5';
 const ANTHROPIC_SDK = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.18.0/+esm';
 
@@ -77,8 +77,16 @@ function usualGrams(food) {
 let toastTimer;
 function toast(msg, ms = 2600) {
   const t = $('#toast');
+  if (t._fade) { t._fade.cancel(); t._fade = null; }
   t.textContent = msg; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), ms);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => fadeHide(t), ms);
+}
+// Se van con un fundido corto en vez de desaparecer de golpe
+function fadeHide(el) {
+  if (el.hidden) return;
+  if (!el.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { el.hidden = true; return; }
+  el._fade = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-out' });
+  el._fade.onfinish = () => { el._fade = null; el.hidden = true; };
 }
 
 const fmtN = (n) => Math.round(n || 0).toLocaleString('es-ES');
@@ -91,8 +99,9 @@ const OUT = 'cubic-bezier(0.23,1,0.32,1)', DRAWER = 'cubic-bezier(0.32,0.72,0,1)
 let undoFn = null, undoTimer;
 function offerUndo(msg, fn) {
   const u = $('#undo');
+  if (u._fade) { u._fade.cancel(); u._fade = null; }
   u.innerHTML = `${esc(msg)} <b>Deshacer</b>`; undoFn = fn; u.hidden = false;
-  clearTimeout(undoTimer); undoTimer = setTimeout(() => { u.hidden = true; undoFn = null; }, 5000);
+  clearTimeout(undoTimer); undoTimer = setTimeout(() => { fadeHide(u); undoFn = null; }, 5000);
 }
 $('#undo').addEventListener('click', () => {
   const f = undoFn; undoFn = null; clearTimeout(undoTimer); $('#undo').hidden = true;
@@ -109,7 +118,11 @@ function openSheet(el) {
 }
 function closeSheet(el) {
   if (el.hidden || el._closing) return;
-  const done = () => { el._closing = null; el.hidden = true; if (el._ret && el._ret.focus && document.contains(el._ret)) el._ret.focus({ preventScroll: true }); };
+  const done = () => {
+    el._closing = null; el.hidden = true;
+    const back = el._ret && document.contains(el._ret) ? el._ret : document.querySelector('#focus:not([hidden]) .btn-hecha');
+    if (back && back.focus) back.focus({ preventScroll: true });
+  };
   if (noMotion() || !el.animate) return done();
   el._closing = el.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 250, easing: DRAWER });
   el._closing.onfinish = done;
@@ -118,6 +131,8 @@ document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Escape') return;
   if (!$('#note').hidden) $('#note-cancel').click();
   else if (!$('#sheet').hidden) $('#sheet-cancel').click();
+  else if ($('#picker') && !$('#picker').hidden) $('#picker-close').click();
+  else if ($('#gsheet') && !$('#gsheet').hidden) $('#gsheet-close').click();
 });
 
 /* ---------- Navegación ---------- */
@@ -169,7 +184,7 @@ function dayBar(entries, goal, o = {}) {
   const w = (k) => `width:${(k / scale * 100).toFixed(2)}%`;
   const tap = !o.mini && !o.line;
   const blocks = entries.map((e, i) => o.line
-    ? `<span class="blk" style="${w(tots[i].kcal)}"></span>`
+    ? `<span class="blk" style="${w(tots[i].kcal)}">${stripes(tots[i])}</span>`
     : tap
       ? `<button class="blk" data-goto="${e.id}" style="${w(tots[i].kcal)}" aria-label="${esc(e.meal)} a las ${hhmm(e.ts)}: ${r0(tots[i].kcal)} kcal">${stripes(tots[i])}</button>`
       : `<span class="blk" style="${w(tots[i].kcal)}">${stripes(tots[i])}</span>`).join('');
@@ -187,7 +202,7 @@ function protHint(left) {
     .sort((a, b) => (b.x.uses || 0) * b.p - (a.x.uses || 0) * a.p)[0];
   if (!f) return '';
   const n = f.x.name.charAt(0).toLowerCase() + f.x.name.slice(1);
-  return f.p >= left ? `Con tu ${n} de siempre (${f.g} g) llegas` : `Con tu ${n} de siempre (${f.g} g) sumas ${r0(f.p)}`;
+  return f.p >= left ? `Con tu ${n} de siempre (${f.g} g) llegas` : `Con tu ${n} de siempre (${f.g} g): +${r0(f.p)} g`;
 }
 
 let justSaved = null; // {id, before, crossed}: para animar la comida recién guardada
@@ -254,7 +269,7 @@ function mealCard(e) {
     ${e.items.map((it) => {
       const m = macrosOf(it);
       const qty = it.units ? `${r1(it.units)} ${esc(it.units === 1 ? it.unitName : plural(it.unitName))} · ${r0(it.grams)} g` : `${r0(it.grams)} g`;
-      return `<div class="fit"><span>${esc(it.name)}<small>${qty}</small></span><span class="r"><span class="pp">${r0(m.p)} P</span><span class="nn">${fmtN(m.kcal)}</span></span></div>`;
+      return `<div class="fit"><span>${esc(it.name)}<small>${qty}</small></span><span class="r"><span class="pp">P ${r0(m.p)}</span><span class="nn">${fmtN(m.kcal)}</span></span></div>`;
     }).join('')}
     <div class="fm-act"><button class="link danger" data-del="${e.id}" aria-label="Borrar ${esc(e.meal.toLowerCase())} de las ${hhmm(e.ts)}">Borrar</button></div>
   </article>`;
@@ -315,7 +330,7 @@ function renderHistorial() {
     const label = d === today ? 'Hoy' : cap(new Date(d + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }));
     const gymN = workouts.filter((w) => w.date === d).map((w) => w.name).join(' + ');
     return `<details class="day"><summary>
-        <div class="sm"><strong>${esc(label)}${gymN ? ` · ${esc(gymN)}` : ''}</strong>${es.length ? `<span><span class="nn">${fmtN(t.kcal)}</span><small>kcal · ${r0(t.p)} P</small></span>` : '<small>Solo gym</small>'}</div>
+        <div class="sm"><strong>${esc(label)}${gymN ? ` · ${esc(gymN)}` : ''}</strong>${es.length ? `<span><span class="nn">${fmtN(t.kcal)}</span><small>kcal · P ${r0(t.p)}</small></span>` : '<small>Solo gym</small>'}</div>
         ${es.length ? dayBar(es, g.kcal, { line: true }) : ''}</summary>
       ${gymDayHtml(d)}${es.slice().reverse().map(mealCard).join('')}</details>`;
   }).join('');
@@ -326,7 +341,7 @@ function renderHistorial() {
 
 function renderAjustes() {
   const s = db.settings;
-  $('#app-version').textContent = `Macros ${APP_VERSION}` + (s.goodModel ? ` · último modelo que funcionó: ${s.goodModel}` : '');
+  $('#app-version').textContent = `Macros ${APP_VERSION}`;
   $('#g-kcal').value = s.goals.kcal; $('#g-p').value = s.goals.p; $('#g-c').value = s.goals.c; $('#g-f').value = s.goals.f;
   $('#s-phase').value = s.phase || 'deficit'; segSync(); keysState();
   $('#s-weight').value = s.weight ? String(s.weight).replace('.', ',') : '';
@@ -340,7 +355,7 @@ function renderAjustes() {
   $('#foods-lista').innerHTML = foods.length ? foods.map((f) => `
     <div class="food-row"><div>${esc(f.name)}<small>${esc(f.store)} · sueles ${usualGrams(f) ?? '?'} g · ${r0(f.per100.kcal)} kcal/100 g</small></div>
     <button class="link danger" data-forget="${f.id}" aria-label="Olvidar ${esc(f.name)}">Olvidar</button></div>`).join('')
-    : `<p class="hint">Aquí aparecerá lo que la app vaya aprendiendo de ti.</p>`;
+    : `<p class="hint">Aquí aparecerán las comidas que vaya recordando.</p>`;
 }
 
 $('#foods-lista').addEventListener('click', (ev) => {
@@ -386,14 +401,14 @@ function needKey() { toast('Primero pon tu clave de Claude'); goKeys(); }
 const PROT_PER_KG = { deficit: 2.2, volumen: 1.8, mantener: 2 };
 function phaseTip() {
   const ph = $('#s-phase').value, w = toNum($('#s-weight').value);
-  const kcal = { deficit: 'Calorías: unas 300–500 por debajo de tu mantenimiento. En déficit es normal que la fuerza suba más despacio; la app tarda más en proponerte descargas.',
-    volumen: 'Calorías: unas 200–300 por encima de tu mantenimiento, para ganar músculo sin perder la definición. Si subes más de ~0,5 kg al mes, baja un poco.',
+  const kcal = { deficit: 'Calorías: 300–500 menos que tu mantenimiento. La fuerza sube más despacio, es normal.',
+    volumen: 'Calorías: 200–300 más que tu mantenimiento. Si subes más de 0,5 kg al mes, baja un poco.',
     mantener: 'Calorías: las de tu mantenimiento.' }[ph];
   const btn = $('#btn-phase-p');
   if (w > 0) {
     const p = Math.round((w * PROT_PER_KG[ph]) / 5) * 5;
-    $('#phase-tip').textContent = `Proteína recomendada: unos ${p} g al día (${PROT_PER_KG[ph].toLocaleString('es-ES')} g por kilo). ${kcal}`;
-    btn.hidden = toNum($('#g-p').value) === p; btn.textContent = `Poner ${p} g como objetivo de proteína`; btn.dataset.p = p;
+    $('#phase-tip').textContent = `Proteína: unos ${p} g al día (${PROT_PER_KG[ph].toLocaleString('es-ES')} g por kilo). ${kcal}`;
+    btn.hidden = toNum($('#g-p').value) === p; btn.textContent = `Usar ${p} g de proteína`; btn.dataset.p = p;
   } else { $('#phase-tip').textContent = 'Pon tu peso y te digo cuánta proteína te toca. ' + kcal; btn.hidden = true; }
 }
 $('#s-phase').addEventListener('change', phaseTip);
@@ -475,9 +490,19 @@ function openNote(img) {
   $('#note-text').placeholder = img ? 'Opcional: gramos o detalles («arroz 150, pollo 200»)' : 'Ej.: 200 g de pollo, 150 de arroz, un plátano';
   $('#note-text').value = img && review && review.note ? review.note : '';
   $('#note-go').textContent = img ? 'Volver a analizar' : 'Analizar';
+  // Sin foto: atajos con lo que más comes, para no teclearlo entero
+  const top = img ? [] : Object.values(db.foods).sort((x, y) => y.uses - x.uses).slice(0, 8);
+  const nf = $('#note-foods');
+  nf.hidden = !top.length;
+  nf.innerHTML = top.length ? `<p class="hint" style="width:100%;margin:0">Lo que más comes</p>${top.map((f) => { const g = usualGrams(f); return `<button type="button" data-add="${esc(f.name + (g ? ` ${g} g` : ''))}">${esc(f.name)}${g ? ` <small>${g} g</small>` : ''}</button>`; }).join('')}` : '';
   openSheet($('#note'));
   setTimeout(() => $('#note-text').focus(), 60);
 }
+$('#note-foods').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-add]'); if (!b) return;
+  const t = $('#note-text'), v = t.value.trim();
+  t.value = (v ? v + ', ' : '') + b.dataset.add; t.focus();
+});
 $('#note-cancel').addEventListener('click', () => { closeSheet($('#note')); pending = null; });
 $('#note-go').addEventListener('click', () => {
   const text = $('#note-text').value.trim();
@@ -582,7 +607,7 @@ async function callAI(img, note) {
       const why = claudeErrorText(e, AnthropicSDK);
       if (!db.settings.apiKey) throw new Error(why);
       loadingMsg('Claude ha fallado, probando con Gemini…');
-      try { return await callGemini(img, note); } catch (e2) { throw new Error(`${why}. Gemini tampoco: ${e2.message}`); }
+      try { return await callGemini(img, note); } catch (e2) { console.error(e2); throw new Error(`${why}. Gemini tampoco ha respondido.`); }
     }
   }
   return callGemini(img, note);
@@ -695,7 +720,8 @@ async function callGemini(img, note) {
     }
     loadingMsg('Probando con otro modelo de Gemini…');
   }
-  throw new Error(`Gemini está saturado ahora mismo. Prueba en un minuto. [${APP_VERSION}] Modelos probados: ${tried.join(', ')}. Último error: ${lastErr.message}`);
+  console.error(`[${APP_VERSION}] Modelos probados: ${tried.join(', ')}`, lastErr);
+  throw new Error('Gemini está saturado. Prueba en un minuto.');
 }
 
 // Modelos «flash» que de verdad tiene esta clave: primero los estables, los más nuevos antes.
@@ -725,7 +751,8 @@ async function analyze(img, note) {
   $('#sheet-body').innerHTML = `${img ? `<img class="review-img" src="${img}" alt="Tu foto">` : ''}<div class="loading" role="status"><div class="prog"><i></i></div><span>${img ? 'Mirando qué hay en el plato…' : 'Calculando las macros…'}</span></div>`;
   // Una línea que avanza una sola vez hasta el 90 % (sin ruedas que giran sin fin)
   const pb = $('#sheet-body .prog i');
-  if (pb && pb.animate) pb.animate([{ transform: 'scaleX(.04)' }, { transform: 'scaleX(.9)' }], { duration: noMotion() ? 1 : 9000, easing: 'cubic-bezier(.1,.6,.3,1)', fill: 'forwards' });
+  if (pb && noMotion()) pb.style.transform = 'scaleX(.04)'; // con movimiento reducido no avanza: basta el texto
+  else if (pb && pb.animate) pb.animate([{ transform: 'scaleX(.04)' }, { transform: 'scaleX(.9)' }], { duration: 9000, easing: 'cubic-bezier(.1,.6,.3,1)', fill: 'forwards' });
   try {
     const found = await callAI(img, note);
     if (review !== mine) return; // cancelado o sustituido
@@ -840,9 +867,9 @@ function updateCard(i, noTotal) {
   if (!el || !it) return;
   const m = macrosOf(it);
   $('[data-out]', el).innerHTML = Number(it.grams) > 0
-    ? `<span class="nn">${fmtN(m.kcal)}</span><span class="mac"><span class="mp">P ${r0(m.p)}</span> · <span class="mc">H ${r0(m.c)}</span> · <span class="mf">G ${r0(m.f)}</span>${it.unitGrams ? ` · ${r1(it.grams)} g` : ''}</span>`
-    : `<span class="ask">¿Cuántos gramos? ${r0(it.per100.kcal)} kcal cada 100 g</span>`;
-  $('[data-sum]', el).textContent = `${it.store} · ${r0(it.per100.kcal)} kcal cada 100 g`;
+    ? `<span><span class="nn">${fmtN(m.kcal)}</span> <small class="u-kcal">kcal</small></span><span class="mac"><span class="mp">P ${r0(m.p)}</span> · <span class="mc">H ${r0(m.c)}</span> · <span class="mf">G ${r0(m.f)}</span>${it.unitGrams ? ` · ${r1(it.grams)} g` : ''}</span>`
+    : `<span class="ask">¿Cuántos gramos? ${r0(it.per100.kcal)} kcal/100 g</span>`;
+  $('[data-sum]', el).textContent = `${it.store} · ${r0(it.per100.kcal)} kcal/100 g`;
   $('[data-tag]', el).innerHTML = tagHtml(it);
   const gv = $('.gv', el); if (gv) gv.classList.toggle('est', !!it.est);
   if (!noTotal) updateTotal();

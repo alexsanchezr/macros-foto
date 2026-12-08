@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 <title>Macros</title>
 </head>
 <body>
@@ -60,19 +60,21 @@
       <button role="radio" data-ph="volumen">Volumen</button>
       <button role="radio" data-ph="mantener">Mantener</button>
     </div>
-    <div class="grid4">
+    <div class="plan-2">
       <label class="fld">Kcal al día<input type="text" inputmode="numeric" id="g-kcal" autocomplete="off"></label>
       <label class="fld">Tu peso (kg)<input type="text" inputmode="decimal" id="s-weight" autocomplete="off"></label>
+    </div>
+    <div class="plan-3">
       <label class="fld p">Proteína (g)<input type="text" inputmode="numeric" id="g-p" autocomplete="off"></label>
-      <label class="fld">Hidratos (g)<input type="text" inputmode="numeric" id="g-c" autocomplete="off"></label>
-      <label class="fld">Grasa (g)<input type="text" inputmode="numeric" id="g-f" autocomplete="off"></label>
+      <label class="fld c">Hidratos (g)<input type="text" inputmode="numeric" id="g-c" autocomplete="off"></label>
+      <label class="fld f">Grasa (g)<input type="text" inputmode="numeric" id="g-f" autocomplete="off"></label>
     </div>
     <p class="hint" id="phase-tip" style="margin-top:12px"></p>
     <button class="btn-ghost" id="btn-phase-p" hidden></button>
   </section>
 
   <section class="card">
-    <h2>Lo que la app ha aprendido</h2>
+    <h2>Comidas que ya recuerdo</h2>
     <div id="foods-lista"></div>
   </section>
 
@@ -89,13 +91,13 @@
   <details class="card keys" id="keys">
     <summary><b class="s17">Claves de IA</b><span id="keys-state"></span></summary>
     <h3>Claude</h3>
-    <p class="hint">La IA principal (Claude Haiku 5.5). Se guarda solo en este móvil. Se saca en platform.claude.com → API Keys.</p>
+    <p class="hint">Se guarda solo en este móvil. Consíguela en platform.claude.com → API Keys.</p>
     <input type="password" id="s-claude" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…" aria-label="Clave de Claude">
     <button class="btn-ghost" id="btn-probar-claude" style="margin-top:10px">Probar clave</button>
     <p class="hint" id="probar-claude-msg"></p>
     <h3>Gemini, por si falla Claude</h3>
     <p class="hint">Opcional. Se saca gratis en aistudio.google.com → «Get API key».</p>
-    <input type="password" id="s-key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…" aria-label="Clave de Gemini">
+    <input type="password" id="s-key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu clave (empieza por AIza)" aria-label="Clave de Gemini">
     <label class="small">Modelo
       <select id="s-model"></select>
     </label>
@@ -129,15 +131,16 @@
     <img id="note-img" alt="" hidden>
     <textarea id="note-text" rows="3" aria-labelledby="note-title" placeholder="Opcional: «arroz 150, pollo 200»"></textarea>
     <button class="btn-main" id="note-go">Analizar</button>
+    <div id="note-foods" class="foods-chips" hidden></div>
   </div>
 </div>
 
 <!-- Gym: rutinas, progreso, resumen -->
-<div id="gsheet" class="sheet" hidden>
+<div id="gsheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="gsheet-title">
   <div class="sheet-inner">
     <header class="sheet-top">
       <button class="link" id="gsheet-close">Cerrar</button>
-      <strong id="gsheet-title"></strong>
+      <strong id="gsheet-title" tabindex="-1"></strong>
       <span></span>
     </header>
     <div id="gsheet-body"></div>
@@ -145,11 +148,11 @@
 </div>
 
 <!-- Gym: elegir ejercicio -->
-<div id="picker" class="sheet" hidden>
+<div id="picker" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="picker-title">
   <div class="sheet-inner">
     <header class="sheet-top">
       <button class="link" id="picker-close">Cancelar</button>
-      <strong>Añadir ejercicio</strong>
+      <strong id="picker-title" tabindex="-1">Añadir ejercicio</strong>
       <span></span>
     </header>
     <input id="picker-q" type="search" placeholder="Buscar o escribir uno nuevo" autocomplete="off" aria-label="Buscar ejercicio">
@@ -162,9 +165,9 @@
 <div id="rest" hidden>
   <div class="rest-track"><i id="rest-fill"></i></div>
   <div class="rest-row">
-    <button data-r="-15" aria-label="Quitar 15 segundos">−15</button>
+    <button data-r="-15" aria-label="Quitar 15 segundos">−15 s</button>
     <strong id="rest-t" class="num"></strong>
-    <button data-r="15" aria-label="Añadir 15 segundos">+15</button>
+    <button data-r="15" aria-label="Añadir 15 segundos">+15 s</button>
     <button data-r="skip">Saltar</button>
   </div>
 </div>
@@ -177,13 +180,13 @@
 </nav>
 
 <!-- Gym: modo serie, récord y deshacer -->
-<div id="focus" hidden></div>
+<div id="focus" hidden role="dialog" aria-modal="true" aria-label="Entreno en curso" tabindex="-1"></div>
 <div id="prfx" hidden role="dialog" aria-label="Récord"></div>
 <button id="undo" hidden>Serie guardada <b>Deshacer</b></button>
 
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="app.js?v=8"></script>
-<script src="gym.js?v=8"></script>
+<script src="app.js?v=9"></script>
+<script src="gym.js?v=9"></script>
 </body>
 </html>
