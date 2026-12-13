@@ -31,6 +31,7 @@ const CATALOG_RAW = [
   ['Remo en polea baja', 'dorsal trapecio', 'biceps'],
   ['Remo en máquina', 'dorsal trapecio', 'biceps'],
   ['Remo en T', 'dorsal trapecio', 'biceps lumbar'],
+  ['Remo unilateral en máquina', 'dorsal trapecio', 'biceps'],
   ['Pullover en polea', 'dorsal', ''],
   ['Peso muerto', 'lumbar isquios gluteo', 'trapecio antebrazo cuadriceps dorsal', 'b'],
   ['Encogimientos', 'trapecio', 'antebrazo'],
@@ -43,6 +44,7 @@ const CATALOG_RAW = [
   ['Elevaciones laterales en polea', 'hombro', ''],
   ['Pájaros (deltoides posterior)', 'hombro', 'trapecio', 'm'],
   ['Deltoides posterior en máquina', 'hombro', 'trapecio'],
+  ['Pájaros en polea', 'hombro', 'trapecio'],
   ['Elevaciones frontales', 'hombro', '', 'm'],
   ['Curl con barra', 'biceps', 'antebrazo', 'b'],
   ['Curl con barra Z', 'biceps', 'antebrazo'],
@@ -50,6 +52,7 @@ const CATALOG_RAW = [
   ['Curl inclinado con mancuernas', 'biceps', '', 'm'],
   ['Curl martillo', 'biceps antebrazo', '', 'm'],
   ['Curl en polea', 'biceps', ''],
+  ['Curl martillo en polea', 'biceps antebrazo', ''],
   ['Curl predicador', 'biceps', ''],
   ['Extensión de tríceps en polea', 'triceps', ''],
   ['Extensión de tríceps con cuerda', 'triceps', ''],
@@ -411,9 +414,17 @@ function bodySVG(side, info, w = 120, h = 260, tap = true) {
 
 function newExEntry(exId, opt = {}) {
   const e = { exId, rid: opt.rid || null, target: opt.reps || '', rest: Number(opt.rest) || 120, sets: [] };
+  if (opt.note) e.note = String(opt.note);
+  const startKg = num(opt.kg);
   const ss = sessions(exId, e.rid);
   const prev = ss.length ? ss[ss.length - 1].sets : [];
-  const sug = suggest(e);
+  let sug = suggest(e);
+  // Peso de partida de la rutina: manda hasta la primera vez que se hace el ejercicio con ella desde que se puso
+  const range0 = parseRange(e.target);
+  if (startKg != null && e.rid && !ss.some((x) => x.w.routineId === e.rid && x.start > (opt.since || 0))) {
+    const reps = range0 ? range0.hi : 8;
+    sug = { kg: startKg, reps, why: `Peso de partida: ${fmtKg(startKg)} kg. Busca ${reps}; si te sobran, sube la próxima vez` };
+  }
   e.sug = sug;
   if (sug && sug.deload) e.deload = true;
   const n = Math.max(1, Number(opt.sets) || prev.length || 3);
@@ -421,7 +432,7 @@ function newExEntry(exId, opt = {}) {
   for (let j = 0; j < n; j++) {
     const p = prev[j] || prev[prev.length - 1];
     e.sets.push({ kg: '', reps: '', done: false,
-      pkg: sug ? String(sug.kg) : p ? String(p.kg) : '',
+      pkg: sug ? String(sug.kg) : p ? String(p.kg) : startKg != null ? String(startKg) : '',
       preps: sug ? String(sug.reps) : p ? String(p.reps) : range ? String(range.hi) : '' });
   }
   return e;
@@ -430,7 +441,7 @@ function startWorkout(r) {
   const g = G();
   if (g.active) { toast('Ya tienes un entreno en marcha'); show('gym'); return; }
   const a = { id: uid(), start: Date.now(), name: r ? r.name : 'Entreno libre', routineId: r ? r.id : null, exercises: [], restEnd: 0, view: 'focus', cur: null };
-  if (r) r.items.forEach((it) => a.exercises.push(newExEntry(it.exId, { rid: r.id, sets: it.sets, reps: it.reps, rest: it.rest })));
+  if (r) r.items.forEach((it) => a.exercises.push(newExEntry(it.exId, { rid: r.id, sets: it.sets, reps: it.reps, rest: it.rest, kg: it.kg, note: it.note, since: r.kgSince })));
   g.active = a; save();
   show('gym');
   if (!a.exercises.length) openPicker((id) => { a.exercises.push(newExEntry(id)); save(); renderGym(); });
@@ -479,7 +490,7 @@ function setHTML(a, c) {
   const marks = e.sets.map((x, j) => `<i class="${x.done ? 'd' : j === c.j ? 'c' : ''}"></i>`).join('');
   const ss = sessions(e.exId, e.rid), last = ss[ss.length - 1];
   const kg = valKg(s);
-  let delta = 'Primera vez: elige un peso cómodo';
+  let delta = num(s.pkg) ? 'Primera vez: peso de partida de tu rutina' : 'Primera vez: elige un peso cómodo';
   if (last && !ex.bw) {
     const d = kg - last.kg;
     delta = d > 0 ? `+${fmtKg(d)} kg desde ${relDay(last.start)}` : d < 0 ? `${fmtKg(d)} kg desde ${relDay(last.start)}` : `Mismo peso que ${relDay(last.start)}`;
@@ -491,6 +502,7 @@ function setHTML(a, c) {
       <div class="marks" aria-hidden="true">${marks}</div>
     </header>
     ${e.sug ? `<p class="f-coach${e.sug.deload ? ' deload' : ''}">${esc(e.sug.why)}</p>` : ''}
+    ${e.note ? `<p class="f-note">${esc(e.note)}</p>` : ''}
     ${ex.bw ? `
       <div class="f-weight"><button class="pm" data-g="r-" aria-label="Una menos">−</button>
         <div class="f-num" id="f-kg"><span class="n" id="f-repv">${valReps(s)}</span><span class="u">${unit}</span></div>
@@ -1093,7 +1105,9 @@ function renderEditor() {
         <label>Reps mín.<input data-rf="rmin" data-k="${k}" inputmode="numeric" value="${esc(String(it.reps).split('-')[0] || '')}" placeholder="8"></label>
         <label>Reps máx.<input data-rf="rmax" data-k="${k}" inputmode="numeric" value="${esc(String(it.reps).split('-')[1] || '')}" placeholder="12"></label>
         <label>Descanso<select data-rf="rest" data-k="${k}">${RESTS.map((s) => `<option value="${s}"${Number(it.rest) === s ? ' selected' : ''}>${clock(s)}</option>`).join('')}</select></label>
-      </div></div>`).join('')}
+        <label>Peso inicial<input data-rf="kg" data-k="${k}" inputmode="decimal" value="${esc(it.kg ?? '')}" placeholder="kg"></label>
+      </div>
+      <label class="ri-note">Nota de técnica<input data-rf="note" data-k="${k}" value="${esc(it.note ?? '')}" placeholder="Opcional: sale en el modo serie"></label></div>`).join('')}
     <button class="btn-ghost" data-g="r-add">+ Añadir ejercicio</button>
     <button class="btn-main" data-g="r-save" style="margin-top:12px">Guardar rutina</button>
     ${editing.id ? '<button class="link danger center" data-g="r-del">Borrar rutina</button>' : ''}`;
@@ -1388,6 +1402,7 @@ document.addEventListener('input', (ev) => {
       const nlo = rf === 'rmin' ? v : lo, nhi = rf === 'rmax' ? v : hi;
       it.reps = nlo && nhi && nhi !== nlo ? `${nlo}-${nhi}` : nlo || nhi;
     } else it[rf] = rf === 'rest' ? Number(t.value) : t.value;
+    if (rf === 'kg') editing.kgSince = Date.now();
   }
   else if (t.id === 'r-name' && editing) editing.name = t.value;
 });
@@ -1396,6 +1411,38 @@ document.addEventListener('change', (ev) => {
   if (t.tagName === 'SELECT' && t.dataset.rf === 'rest' && editing) editing.items[Number(t.dataset.k)].rest = Number(t.value);
   if (t.dataset.gRest != null && G().active) { G().active.exercises[Number(t.dataset.gRest)].rest = Number(t.value); save(); }
 });
+
+/* ---------- Importar rutinas desde un archivo ---------- */
+// Archivo {rutinas: [{nombre, dias: [1..6,0], ejercicios: [{ejercicio, series, reps, descanso, kg, nota}]}]}.
+// Una rutina con el mismo nombre se sustituye conservando su id, así su historial sigue comparándose con ella.
+function importRoutines(d) {
+  const list = d.rutinas || d.routines;
+  if (!Array.isArray(list) || !list.length) throw new Error('formato');
+  const g = G(), unknown = [];
+  const byName = (n) => CATALOG[slug(n)] || Object.values(g.custom).find((c) => slug(c.name) === slug(n));
+  const parsed = list.map((r) => {
+    const items = (r.ejercicios || r.items || []).map((it) => {
+      const ex = it.exId ? exById(it.exId) : byName(it.ejercicio || '');
+      if (!ex || ex.name === 'Ejercicio borrado') { unknown.push(it.ejercicio || it.exId); return null; }
+      const o = { exId: ex.id, sets: Math.min(10, Math.max(1, Number(it.series ?? it.sets) || 3)), reps: String(it.reps ?? ''), rest: Number(it.descanso ?? it.rest) || 120 };
+      if (num(it.kg) != null) o.kg = num(it.kg);
+      if (it.nota || it.note) o.note = String(it.nota || it.note);
+      return o;
+    }).filter(Boolean);
+    return { name: String(r.nombre || r.name || '').trim(), days: (r.dias || r.days || []).map(Number).filter((x) => x >= 0 && x <= 6), items };
+  });
+  if (unknown.length) throw new Error('Ejercicios que no conozco: ' + unknown.join(', '));
+  if (parsed.some((r) => !r.name || !r.items.length)) throw new Error('formato');
+  parsed.forEach((r) => {
+    const old = g.routines.find((x) => norm(x.name) === norm(r.name));
+    g.routines.forEach((x) => { if (x !== old && x.days) x.days = x.days.filter((dd) => !r.days.includes(dd)); });
+    if (old) Object.assign(old, { name: r.name, days: r.days, items: r.items, kgSince: Date.now() });
+    else g.routines.push({ id: uid(), ...r, kgSince: Date.now() });
+  });
+  save();
+  if (!$('#view-gym').hidden) renderGym();
+  return parsed.length;
+}
 
 /* ---------- Arranque ---------- */
 

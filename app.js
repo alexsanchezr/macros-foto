@@ -455,6 +455,12 @@ $('#import-input').addEventListener('change', async (ev) => {
   if (!f) return;
   try {
     const d = JSON.parse(await f.text());
+    // Un archivo solo con rutinas se suma al gym sin tocar el resto
+    if (!d.entries && (d.rutinas || d.routines)) {
+      try { const n = importRoutines(d); toast(`${n} rutinas cargadas en el gym`); }
+      catch (e2) { toast(e2.message === 'formato' ? 'Ese archivo de rutinas no es válido' : e2.message); }
+      return;
+    }
     if (!d.entries || !d.foods) throw new Error('formato');
     const key = db.settings.apiKey, ckey = db.settings.claudeKey;
     db = Object.assign(blank(), d);
