@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=12">
+<link rel="stylesheet" href="styles.css?v=13">
 <title>Macros</title>
 </head>
 <body>
@@ -21,7 +21,9 @@
   <header><h1 class="date" id="hoy-fecha">Hoy</h1></header>
 
   <section id="goals" aria-live="polite"></section>
+  <section id="hoy-aviso"></section>
   <section id="hoy-gym"></section>
+  <section id="hoy-peso"></section>
   <section id="hoy-lista"></section>
 
   <div class="fab-row">
@@ -58,6 +60,8 @@
       <button role="radio" data-ph="volumen">Volumen</button>
       <button role="radio" data-ph="mantener">Mantener</button>
     </div>
+    <label class="fld until">Hasta (opcional)<input type="date" id="s-phase-until" lang="es"></label>
+    <p class="hint until-h">Ese día te aviso para cambiar de fase.</p>
     <div class="plan-2">
       <label class="fld">Kcal al día<input type="text" inputmode="numeric" id="g-kcal" autocomplete="off"></label>
       <label class="fld">Tu peso (kg)<input type="text" inputmode="decimal" id="s-weight" autocomplete="off"></label>
@@ -184,7 +188,7 @@
 
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="app.js?v=12"></script>
-<script src="gym.js?v=12"></script>
+<script src="app.js?v=13"></script>
+<script src="gym.js?v=13"></script>
 </body>
 </html>

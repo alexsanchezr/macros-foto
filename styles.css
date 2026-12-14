@@ -14,6 +14,7 @@
   --c: #f2c94c;
   --f: #6bd3c4;
   --danger: #ff6b6b;
+  --warn: #ffb36b;
   --r: 14px;
   color-scheme: dark;
 }
@@ -590,3 +591,117 @@ body:has(#view-hoy:not([hidden])) #toast { bottom: calc(150px + env(safe-area-in
 .f-rest .did { margin-top: auto; }
 .f-rest .ctr { margin-top: 16px; }
 .dbar .free:first-child { border-left: 1px dashed var(--ctl); border-radius: 6px; }
+
+/* ---------- v13: mejoras del gym y del peso ---------- */
+/* Modo serie: enlaces de abajo, calentamiento, historial */
+.f-l2 { display: flex; gap: 14px; }
+.f-warm { max-width: 420px; margin: 10px auto 0; width: 100%; text-align: center; color: var(--muted); font-size: 15px; }
+.f-warm b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.f-hist { max-width: 420px; width: 100%; margin: 18px auto 0; border-top: 1px solid var(--line); padding-top: 10px; }
+.f-hist p { margin: 0 0 4px; color: var(--muted); font-size: 13px; }
+.f-hist div { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; padding: 3px 0; }
+.f-hist span { color: var(--muted); }
+.f-hist b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+/* Descanso: reps que quedaban */
+.f-rest .did .did2 { margin-top: 12px; }
+.f-rest .did2 span { display: block; font-size: 13px; opacity: .8; }
+/* Series por semana */
+.wk-card { flex-direction: column; align-items: stretch; gap: 4px; }
+.wk-card .wk-h { color: var(--muted); font-size: 13px; }
+.wk-card .wk-r { display: flex; justify-content: space-between; font-size: 15px; }
+.wk-card .wk-r b { font-variant-numeric: tabular-nums; }
+.wk-card .wk-r small { color: var(--muted); font-weight: 400; }
+.wk-card .mut { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.wk-list { margin: 8px 0; }
+.wk { display: flex; gap: 6px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+.wk:first-child { border-top: 0; }
+.wk .star { width: 44px; height: 44px; flex: none; background: none; border: 0; color: var(--ctl); font-size: 22px; cursor: pointer; margin: -8px 0 0 -10px; }
+.wk .star.on { color: var(--text); }
+.wk-b { flex: 1; min-width: 0; }
+.wk-t { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; }
+.wk-n { color: var(--muted); white-space: nowrap; }
+.wk-n b { color: var(--text); font-variant-numeric: tabular-nums; }
+.wk-n i { font-style: normal; }
+.wk.corto .wk-n i { color: var(--warn); }
+.wk.mucho .wk-n i { color: var(--danger); }
+.wk-bar { position: relative; height: 6px; border-radius: 3px; background: var(--line); margin-top: 8px; }
+.wk-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: #6d6f64; }
+.wk-bar em { position: absolute; top: -4px; width: 2px; height: 14px; background: var(--muted); transform: translateX(-1px); }
+.wk small { display: block; color: var(--muted); font-size: 13px; margin-top: 5px; }
+/* Editor: opciones del ejercicio */
+.ri-flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.flag { min-height: 44px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--ctl); background: none; color: var(--muted); font: 600 14px var(--font); cursor: pointer; }
+.flag.on { border-color: var(--text); background: var(--text); color: var(--bg); }
+.flag.on::before { content: '✓ '; }
+/* Peso corporal */
+.pw { margin-top: 10px; }
+.pw-h { display: flex; justify-content: space-between; align-items: center; }
+.pw-h h2 { margin: 0; }
+.pw-h .link { font-size: 15px; color: var(--muted); }
+.pw-in { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.pw-in input { flex: 1; min-width: 0; min-height: 48px; border: 1px solid var(--ctl); border-radius: 12px; background: transparent; color: var(--text); padding: 0 12px; font: 800 26px/1 var(--font); font-stretch: 62%; font-variant-numeric: tabular-nums; }
+.pw-in input:focus { outline: 0; border-color: var(--text); }
+.pw-in span { color: var(--muted); }
+.pw-today { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
+.pw-today .nn { font-size: 40px; font-weight: 800; font-stretch: 62%; letter-spacing: -0.02em; }
+.pw-today span { color: var(--muted); }
+.pw-today .link { margin-left: auto; color: var(--muted); font-size: 15px; }
+.pw-s { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 15px; color: var(--muted); margin: 10px 0 0; }
+.pw-s b { color: var(--text); font-variant-numeric: tabular-nums; }
+.pw-v { font-size: 15px; margin: 6px 0 0; color: var(--muted); }
+.pw-v.ok { color: var(--text); }
+.pw-v.warn { color: var(--warn); }
+/* Avisos de Hoy: fase y copia */
+.aviso { margin-top: 10px; }
+.aviso h2 { color: var(--text); font-size: 16px; margin-bottom: 4px; }
+.aviso .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.aviso .btn-small { flex: 1; }
+.aviso .link { color: var(--muted); font-size: 15px; }
+.fld.until { margin-top: 12px; }
+.fld.until input { font: 600 17px/1.3 var(--font); font-stretch: 100%; padding-top: 4px; color-scheme: dark; }
+/* En el modo serie los avisos van arriba: abajo tapaban las reps, la recámara y el historial */
+body.focusing #undo { bottom: auto; top: calc(10px + env(safe-area-inset-top)); }
+body.focusing #toast { bottom: auto; top: calc(66px + env(safe-area-inset-top)); }
+/* Hoja del peso */
+.tiles.two { grid-template-columns: 1fr 1fr; }
+.pw-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--line); min-height: 48px; font-size: 15px; }
+.pw-row b { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+.pw-row .link { color: var(--muted); padding: 10px 0 10px 12px; }
+/* Técnica */
+.tips { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: t; }
+.tips li { counter-increment: t; position: relative; padding: 12px 0 12px 40px; border-top: 1px solid var(--line); font-size: 17px; line-height: 1.45; }
+.tips li:first-child { border-top: 0; }
+.tips li::before { content: counter(t); position: absolute; left: 0; top: 10px; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--ctl); color: var(--muted); font: 700 14px/25px var(--font); text-align: center; }
+.tip-note { background: var(--card); border-radius: var(--r); padding: 12px 14px; font-size: 15px; margin-top: 12px; }
+.tip-note b { display: block; font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
+.link-mut { background: none; border: 0; color: var(--muted); font: inherit; padding: 0; cursor: pointer; }
+/* Modo serie: la frase de comparación va en su línea y los enlaces debajo, sin partirse */
+.f-links { flex-wrap: wrap; }
+.f-l2 { width: 100%; justify-content: space-between; }
+.f-l2 .link { white-space: nowrap; }
+/* Revisión 1 */
+.f-delta { text-align: center; color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+.f-ss { max-width: 560px; margin: 8px auto 0; width: 100%; color: var(--text); font-size: 15px; font-weight: 600; }
+.wk-bar s { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: #5f6156; }
+.wk-bar i { background: var(--text); }
+.wk-bar em { background: var(--text); width: 3px; }
+.wk-card .wk-h { display: flex; justify-content: space-between; }
+.wk-card .wk-h b { color: var(--text); font-weight: 600; font-size: 15px; }
+.pw-in input::placeholder { font: 500 17px var(--font); font-stretch: 100%; color: var(--ctl); }
+.ch-lab { font-size: 13px; margin-bottom: 4px; }
+.until-h { font-size: 13px; margin: 6px 0 12px; }
+.fase-opt { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.fase-opt small { color: var(--muted); font-size: 12px; text-align: center; }
+.aviso.copia { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.aviso.copia small { display: block; color: var(--muted); font-size: 13px; }
+.aviso.copia .btn-small { flex: none; }
+.ri.ri-ss { border-left: 2px solid var(--ctl); }
+/* En la pantalla de la serie el aviso va encima de los enlaces, no sobre el nombre del ejercicio */
+body.focusing.focus-set #undo { top: auto; bottom: calc(196px + env(safe-area-inset-bottom)); }
+body.focusing.focus-set #toast { top: auto; bottom: calc(252px + env(safe-area-inset-bottom)); }
+/* Revisión 2 */
+.fase-rec { width: 100%; min-height: 56px; margin-top: 14px; border-color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.fase-rec small { font-size: 12px; font-weight: 500; color: var(--muted); }
+.fase-otras { margin-top: 10px; gap: 10px; }
+.fase-otras .btn-small { flex: 1; min-height: 48px; border-color: var(--ctl); color: var(--muted); }
+.pw-v.calma { color: var(--muted); }

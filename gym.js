@@ -4,48 +4,48 @@
    norm, r0, r1, bar, cap, renderHoy, renderHistorial. ---------- */
 
 const MUSCLES = {
-  pecho: 'Pecho', hombro: 'Hombros', biceps: 'Bíceps', triceps: 'Tríceps', antebrazo: 'Antebrazos',
+  pecho: 'Pecho', delt_ant: 'Hombro delantero', delt_lat: 'Hombro lateral', delt_post: 'Hombro trasero', biceps: 'Bíceps', triceps: 'Tríceps', antebrazo: 'Antebrazos',
   abdomen: 'Abdomen', oblicuos: 'Oblicuos', dorsal: 'Dorsales', trapecio: 'Trapecio', lumbar: 'Lumbar',
   gluteo: 'Glúteos', cuadriceps: 'Cuádriceps', isquios: 'Isquios', aductores: 'Aductores', gemelo: 'Gemelos',
 };
 
 // [nombre, principales, secundarios, opciones]  b = barra olímpica · m = mancuernas (salto de 2 kg) · bw = sin peso · seg = segundos
 const CATALOG_RAW = [
-  ['Press banca con barra', 'pecho', 'triceps hombro', 'b'],
-  ['Press banca inclinado con barra', 'pecho', 'hombro triceps', 'b'],
-  ['Press banca con mancuernas', 'pecho', 'triceps hombro', 'm'],
-  ['Press inclinado con mancuernas', 'pecho', 'hombro triceps', 'm'],
-  ['Press de pecho en máquina', 'pecho', 'triceps hombro'],
-  ['Press inclinado en máquina', 'pecho', 'hombro triceps'],
-  ['Aperturas con mancuernas', 'pecho', 'hombro', 'm'],
+  ['Press banca con barra', 'pecho', 'triceps delt_ant', 'b'],
+  ['Press banca inclinado con barra', 'pecho', 'delt_ant triceps', 'b'],
+  ['Press banca con mancuernas', 'pecho', 'triceps delt_ant', 'm'],
+  ['Press inclinado con mancuernas', 'pecho', 'delt_ant triceps', 'm'],
+  ['Press de pecho en máquina', 'pecho', 'triceps delt_ant'],
+  ['Press inclinado en máquina', 'pecho', 'delt_ant triceps'],
+  ['Aperturas con mancuernas', 'pecho', 'delt_ant', 'm'],
   ['Cruce de poleas', 'pecho', ''],
   ['Contractora (pec deck)', 'pecho', ''],
-  ['Fondos en paralelas', 'pecho triceps', 'hombro'],
-  ['Flexiones', 'pecho', 'triceps hombro abdomen', 'bw'],
+  ['Fondos en paralelas', 'pecho triceps', 'delt_ant'],
+  ['Flexiones', 'pecho', 'triceps delt_ant abdomen', 'bw'],
   ['Dominadas', 'dorsal', 'biceps antebrazo'],
   ['Dominadas supinas', 'dorsal biceps', 'antebrazo'],
   ['Jalón al pecho', 'dorsal', 'biceps'],
   ['Jalón agarre estrecho', 'dorsal', 'biceps'],
-  ['Remo con barra', 'dorsal trapecio', 'biceps lumbar', 'b'],
-  ['Remo con mancuerna', 'dorsal', 'biceps trapecio', 'm'],
-  ['Remo en polea baja', 'dorsal trapecio', 'biceps'],
-  ['Remo en máquina', 'dorsal trapecio', 'biceps'],
-  ['Remo en T', 'dorsal trapecio', 'biceps lumbar'],
-  ['Remo unilateral en máquina', 'dorsal trapecio', 'biceps'],
+  ['Remo con barra', 'dorsal trapecio', 'biceps lumbar delt_post', 'b'],
+  ['Remo con mancuerna', 'dorsal', 'biceps trapecio delt_post', 'm'],
+  ['Remo en polea baja', 'dorsal trapecio', 'biceps delt_post'],
+  ['Remo en máquina', 'dorsal trapecio', 'biceps delt_post'],
+  ['Remo en T', 'dorsal trapecio', 'biceps lumbar delt_post'],
+  ['Remo unilateral en máquina', 'dorsal trapecio', 'biceps delt_post'],
   ['Pullover en polea', 'dorsal', ''],
   ['Peso muerto', 'lumbar isquios gluteo', 'trapecio antebrazo cuadriceps dorsal', 'b'],
   ['Encogimientos', 'trapecio', 'antebrazo'],
   ['Hiperextensiones', 'lumbar', 'gluteo isquios'],
-  ['Face pull', 'hombro', 'trapecio'],
-  ['Press militar con barra', 'hombro', 'triceps', 'b'],
-  ['Press de hombro con mancuernas', 'hombro', 'triceps', 'm'],
-  ['Press de hombro en máquina', 'hombro', 'triceps'],
-  ['Elevaciones laterales', 'hombro', '', 'm'],
-  ['Elevaciones laterales en polea', 'hombro', ''],
-  ['Pájaros (deltoides posterior)', 'hombro', 'trapecio', 'm'],
-  ['Deltoides posterior en máquina', 'hombro', 'trapecio'],
-  ['Pájaros en polea', 'hombro', 'trapecio'],
-  ['Elevaciones frontales', 'hombro', '', 'm'],
+  ['Face pull', 'delt_post', 'trapecio'],
+  ['Press militar con barra', 'delt_ant', 'triceps delt_lat', 'b'],
+  ['Press de hombro con mancuernas', 'delt_ant', 'triceps delt_lat', 'm'],
+  ['Press de hombro en máquina', 'delt_ant', 'triceps delt_lat'],
+  ['Elevaciones laterales', 'delt_lat', '', 'm'],
+  ['Elevaciones laterales en polea', 'delt_lat', ''],
+  ['Pájaros (deltoides posterior)', 'delt_post', 'trapecio', 'm'],
+  ['Deltoides posterior en máquina', 'delt_post', 'trapecio'],
+  ['Pájaros en polea', 'delt_post', 'trapecio'],
+  ['Elevaciones frontales', 'delt_ant', '', 'm'],
   ['Curl con barra', 'biceps', 'antebrazo', 'b'],
   ['Curl con barra Z', 'biceps', 'antebrazo'],
   ['Curl con mancuernas', 'biceps', 'antebrazo', 'm'],
@@ -58,7 +58,7 @@ const CATALOG_RAW = [
   ['Extensión de tríceps con cuerda', 'triceps', ''],
   ['Extensión de tríceps sobre la cabeza', 'triceps', ''],
   ['Press francés', 'triceps', ''],
-  ['Press banca agarre cerrado', 'triceps', 'pecho hombro', 'b'],
+  ['Press banca agarre cerrado', 'triceps', 'pecho delt_ant', 'b'],
   ['Curl de muñeca', 'antebrazo', ''],
   ['Sentadilla con barra', 'cuadriceps gluteo', 'aductores lumbar', 'b'],
   ['Sentadilla frontal', 'cuadriceps', 'gluteo abdomen', 'b'],
@@ -86,6 +86,83 @@ const CATALOG_RAW = [
   ['Russian twist', 'oblicuos', 'abdomen'],
   ['Leñador en polea', 'oblicuos', 'abdomen'],
 ];
+// Consejos de técnica por ejercicio (por nombre del catálogo). Cortos, para leerlos entre series.
+const TIPS_RAW = {
+  'Press banca con barra': ['Junta las escápulas y bájalas hacia el bolsillo antes de sacar la barra; así se quedan todo el rato.', 'Pies firmes en el suelo y un ligero arco en la espalda, sin despegar el culo del banco.', 'Baja controlado hasta rozar el pecho, a la altura del esternón, con los codos a unos 45° del cuerpo.', 'Empuja hacia arriba y un poco hacia la cara, sin rebotar la barra en el pecho.'],
+  'Press banca inclinado con barra': ['Banco a 30°: más inclinado se lo lleva el hombro.', 'Escápulas juntas y abajo, como en la banca plana.', 'La barra baja a la parte alta del pecho, debajo de la clavícula.', 'Codos un poco por debajo de la barra, nunca abiertos del todo.'],
+  'Press banca con mancuernas': ['Sube las mancuernas apoyándolas en los muslos y túmbate con ellas, no las levantes desde el suelo.', 'Baja hasta notar el pecho estirado, con los codos a 45°.', 'Arriba no choques las mancuernas: así el pecho no pierde tensión.'],
+  'Press inclinado con mancuernas': ['Banco a 30°.', 'Baja hasta que las mancuernas queden a los lados del pecho alto y notes el estiramiento.', 'Sube juntándolas un poco por encima de los ojos, sin chocarlas.'],
+  'Press de pecho en máquina': ['Ajusta el asiento para que las asas queden a la altura del pecho medio.', 'Espalda pegada al respaldo y escápulas juntas todo el rato.', 'Vuelve despacio hasta notar el estiramiento antes de empujar otra vez.', 'Con el agarre vertical (palmas enfrentadas) el hombro sufre menos.'],
+  'Press inclinado en máquina': ['Ajusta el asiento para que las asas salgan a la altura de la clavícula.', 'Escápulas juntas y pegadas al respaldo; que no se te adelanten los hombros al empujar.', 'Baja lento hasta notar el pecho estirado: ahí está el crecimiento.', 'Empuja fuerte y baja en 2-3 segundos.'],
+  'Aperturas con mancuernas': ['Codos un poco flexionados y fijos, como si abrazaras un árbol.', 'Baja hasta notar el estiramiento, sin pasarte de la línea del hombro.', 'Sube pensando en juntar los codos, no las manos.'],
+  'Cruce de poleas': ['Un pie adelantado y el tronco un poco inclinado para estar estable.', 'Codos ligeramente flexionados y fijos todo el recorrido.', 'Abre hasta notar el pecho estirado y cierra apretando un segundo.', 'Poleas abajo y subiendo en diagonal: trabaja más el pecho alto.'],
+  'Contractora (pec deck)': ['Ajusta el asiento para que los brazos queden a la altura del pecho.', 'Pecho fuera y espalda pegada: que no se te vayan los hombros hacia delante.', 'Abre despacio hasta notar el estiramiento y cierra apretando un segundo.'],
+  'Fondos en paralelas': ['Inclínate un poco hacia delante para cargar más el pecho; recto, más tríceps.', 'Baja hasta que el hombro quede a la altura del codo, sin forzar más.', 'Hombros abajo, lejos de las orejas.'],
+  'Flexiones': ['Cuerpo recto como una tabla: ni culo arriba ni cadera caída.', 'Manos algo más abiertas que los hombros y codos a 45°.', 'Baja hasta casi tocar el suelo con el pecho.'],
+  'Dominadas': ['Empieza colgado con los brazos estirados y baja los hombros antes de tirar.', 'Lleva el pecho hacia la barra y los codos hacia los bolsillos.', 'Baja controlado hasta estirar del todo; sin balanceos.'],
+  'Dominadas supinas': ['Palmas hacia ti, a la anchura de los hombros.', 'Tira llevando el pecho a la barra; el bíceps trabaja mucho aquí.', 'Baja del todo y controlado.'],
+  'Jalón al pecho': ['Antes de doblar los brazos, baja los hombros y abre el pecho: así arranca la espalda y no el bíceps.', 'No te balancees: el tronco casi quieto, un poco inclinado hacia atrás.', 'Tira de la barra hacia el pecho alto pensando en llevar los codos hacia los bolsillos.', 'Baja con fuerza y sube suave, dejando que los brazos se estiren del todo arriba.'],
+  'Jalón agarre estrecho': ['Agarre neutro (palmas enfrentadas) y pecho fuera.', 'Tira llevando los codos pegados al cuerpo hacia las costillas.', 'Arriba estira del todo y deja subir los hombros un poco para estirar el dorsal.'],
+  'Remo con barra': ['Espalda recta e inclinada unos 45°, con las rodillas un poco flexionadas.', 'Tira de la barra hacia el ombligo, no hacia el pecho.', 'Sin tirones de espalda: si tienes que impulsarte, sobra peso.'],
+  'Remo con mancuerna': ['Mano y rodilla apoyadas en el banco y espalda plana.', 'Tira del codo hacia la cadera, como si arrancaras una cortadora de césped.', 'Abajo deja que el hombro baje para estirar la espalda.'],
+  'Remo en polea baja': ['Espalda recta y pecho fuera; el tronco casi no se mueve.', 'Tira hacia el ombligo juntando las escápulas al final.', 'Al volver, deja que los brazos se estiren y los hombros vayan adelante para estirar la espalda.'],
+  'Remo en máquina': ['Pecho pegado al apoyo todo el rato.', 'Tira con los codos hacia atrás y aprieta las escápulas un segundo.', 'Vuelve despacio hasta estirar.'],
+  'Remo en T': ['Espalda recta, sin redondear la zona lumbar.', 'Tira hacia el abdomen y junta las escápulas.', 'Baja controlado; si te impulsas con la espalda, sobra peso.'],
+  'Remo unilateral en máquina': ['Pecho pegado al apoyo: el tronco no gira.', 'Tira con el codo hacia la cadera, no hacia el hombro.', 'Al volver, deja que el hombro se vaya adelante para estirar bien.', 'Empieza por el brazo débil y con el otro haz las mismas reps.'],
+  'Pullover en polea': ['Con cuerda o barra, un paso lejos de la polea y el tronco echado hacia delante.', 'Brazos casi rectos todo el recorrido: el movimiento sale del hombro.', 'Lleva las manos hasta los muslos y sube despacio hasta notar el dorsal estirado.', 'Peso moderado y lento; si dobla los codos, se convierte en un tríceps.'],
+  'Peso muerto': ['Barra pegada a las espinillas y sobre la mitad del pie.', 'Espalda recta y pecho fuera antes de tirar; empuja el suelo con las piernas.', 'La barra sube rozando las piernas. Arriba, cadera recta sin echarte atrás.'],
+  'Encogimientos': ['Sube los hombros hacia las orejas en línea recta, sin hacer círculos.', 'Aguanta un segundo arriba.', 'Baja del todo para estirar el trapecio.'],
+  'Hiperextensiones': ['Cadera apoyada justo por encima del cojín, para doblar desde ahí.', 'Baja con la espalda recta y sube hasta quedar en línea, sin pasarte hacia atrás.', 'Aprieta el glúteo al subir.'],
+  'Face pull': ['Polea a la altura de la cara y cuerda.', 'Tira hacia la frente separando las manos, con los codos altos.', 'Al final, gira los antebrazos hacia arriba como si sacaras músculo.', 'Peso ligero y muchas reps: es un ejercicio de hombro sano.'],
+  'Press militar con barra': ['Glúteo y abdomen apretados: el cuerpo no se arquea.', 'La barra sube cerca de la cara; mete la cabeza debajo cuando pase.', 'Codos un poco por delante de la barra.'],
+  'Press de hombro con mancuernas': ['Respaldo casi vertical y espalda pegada.', 'Baja hasta que las mancuernas queden a la altura de las orejas.', 'Sube sin chocarlas y sin bloquear los codos.'],
+  'Press de hombro en máquina': ['Ajusta el asiento para que las asas salgan a la altura de los hombros.', 'Espalda pegada al respaldo, sin arquear.', 'Baja hasta la altura de las orejas y sube sin bloquear los codos.'],
+  'Elevaciones laterales': ['Sube hasta la altura del hombro, no más.', 'Piensa en empujar las manos hacia fuera, no hacia arriba.', 'Codos un poco flexionados y por delante de las manos.', 'Sin balanceos: si te ayudas del cuerpo, baja el peso.'],
+  'Elevaciones laterales en polea': ['Ponte de lado, con el cable pasando por detrás del cuerpo.', 'Inclínate un poco hacia fuera, alejándote de la máquina: así trabaja también abajo.', 'Sube hasta la altura del hombro empujando la mano hacia fuera.', 'Baja lento: la bajada también cuenta.'],
+  'Pájaros (deltoides posterior)': ['Tronco inclinado casi paralelo al suelo y espalda recta.', 'Abre los brazos llevando los codos hacia fuera y atrás.', 'Peso ligero y sin balanceo; si notas la espalda en vez del hombro, baja el peso.'],
+  'Pájaros en polea': ['Cables cruzados y a la altura del hombro.', 'Abre los brazos casi rectos llevando los codos hacia fuera y atrás.', 'No juntes las escápulas del todo: así trabaja el hombro de atrás y no la espalda.', 'Ligero, lento y sin tirones.'],
+  'Deltoides posterior en máquina': ['Pecho pegado al apoyo y asas a la altura del hombro.', 'Abre con los brazos casi rectos y los codos hacia fuera.', 'Vuelve despacio sin dejar caer el peso.'],
+  'Elevaciones frontales': ['Sube hasta la altura de los ojos, sin balancear.', 'Baja despacio.', 'Si ya haces press, casi no hace falta: el hombro delantero trabaja de sobra.'],
+  'Curl con barra': ['Codos pegados a los costados y quietos.', 'Sube sin echar el cuerpo atrás.', 'Baja del todo, despacio, hasta estirar el brazo.'],
+  'Curl con barra Z': ['Agarre en la parte inclinada: la muñeca va más cómoda.', 'Codos quietos a los lados.', 'Baja controlado y estira del todo.'],
+  'Curl con mancuernas': ['Gira la palma hacia arriba mientras subes.', 'Codo quieto, sin echarlo hacia delante.', 'Baja despacio hasta estirar.'],
+  'Curl inclinado con mancuernas': ['Banco a 45-60° y brazos colgando por detrás del cuerpo.', 'El bíceps arranca estirado: no adelantes los codos.', 'Peso más bajo que el curl normal; baja lento.'],
+  'Curl martillo': ['Palmas enfrentadas todo el recorrido.', 'Codos quietos a los lados.', 'Trabaja el braquial y el antebrazo: da grosor al brazo.'],
+  'Curl martillo en polea': ['Con cuerda y palmas enfrentadas.', 'Codos pegados al cuerpo y quietos.', 'Sube apretando y baja despacio hasta estirar.'],
+  'Curl en polea': ['Codos quietos a los lados del cuerpo.', 'Para estirar más el bíceps, ponte de espaldas a la polea con el brazo un poco por detrás del cuerpo.', 'Sube apretando y baja lento: la polea no deja de tirar.'],
+  'Curl predicador': ['Axila bien apoyada en el borde del banco.', 'No estires del todo de golpe abajo: es donde más se lesiona el codo.', 'Sube sin despegar el brazo del apoyo.'],
+  'Extensión de tríceps en polea': ['Codos pegados a los costados y quietos.', 'Estira del todo abajo apretando el tríceps un segundo.', 'Sube hasta que el antebrazo quede paralelo al suelo, no más.'],
+  'Extensión de tríceps con cuerda': ['Codos pegados y quietos.', 'Abajo separa las puntas de la cuerda hacia fuera.', 'Sube controlado.'],
+  'Extensión de tríceps sobre la cabeza': ['De espaldas a la polea, con los brazos por encima de la cabeza.', 'Baja las manos por detrás de la cabeza hasta notar el tríceps bien estirado.', 'Codos apuntando hacia delante y sin abrirlos.', 'Es el que más trabaja la cabeza larga, la parte más grande del tríceps.'],
+  'Press francés': ['Codos apuntando al techo y quietos.', 'Baja la barra hacia la frente o justo por detrás de la cabeza.', 'Sube sin mover los hombros.'],
+  'Press banca agarre cerrado': ['Manos a la anchura de los hombros, no más juntas.', 'Codos pegados al cuerpo al bajar.', 'Baja a la parte baja del pecho.'],
+  'Curl de muñeca': ['Antebrazos apoyados en los muslos o en el banco.', 'Deja que la barra ruede hacia los dedos y súbela.', 'Muchas reps y peso ligero.'],
+  'Sentadilla con barra': ['Barra apoyada en el trapecio, no en el cuello.', 'Rodillas en la dirección de las puntas de los pies.', 'Baja hasta que la cadera quede a la altura de la rodilla o más, con la espalda recta.', 'Sube empujando el suelo y sin que el culo suba antes que el pecho.'],
+  'Sentadilla frontal': ['Barra sobre la parte delantera de los hombros y codos altos.', 'Tronco muy recto.', 'Baja hondo y sube con los codos arriba.'],
+  'Sentadilla hack': ['Espalda y culo pegados al respaldo.', 'Baja todo lo que puedas sin que se despegue la zona lumbar.', 'Las rodillas pueden pasar las puntas de los pies: así trabaja el cuádriceps.', 'Sube empujando con el pie entero.'],
+  'Sentadilla en multipower': ['Pies un poco por delante de la barra.', 'Baja hondo con la espalda recta.', 'Sube empujando el suelo.'],
+  'Prensa de piernas': ['Culo y espalda pegados al asiento todo el rato.', 'Baja hasta que las rodillas lleguen cerca del pecho, sin que el culo se levante.', 'No bloquees las rodillas arriba.', 'Pies más bajos en la plataforma: más cuádriceps. Más altos: más glúteo.'],
+  'Zancadas': ['Paso largo y tronco recto.', 'La rodilla de atrás baja casi hasta el suelo.', 'Empuja con el talón de la pierna de delante.'],
+  'Sentadilla búlgara': ['Pie de atrás apoyado en el banco y el de delante bastante adelantado.', 'Baja recto hasta que la rodilla de atrás casi toque el suelo.', 'Tronco un poco inclinado: más glúteo. Recto: más cuádriceps.'],
+  'Extensión de cuádriceps': ['Ajusta el respaldo para que la rodilla quede alineada con el eje de la máquina.', 'Sube hasta estirar del todo y aguanta un segundo.', 'Baja lento hasta doblar bien la rodilla.', 'Agárrate a las asas para no levantar el culo.'],
+  'Curl femoral tumbado': ['Cadera pegada al banco: que no se levante el culo.', 'Sube los talones hacia el culo y aguanta un segundo.', 'Baja despacio hasta estirar casi del todo.'],
+  'Curl femoral sentado': ['Rodilla alineada con el eje de la máquina y el rodillo justo encima del tobillo.', 'Échate un poco hacia delante: el femoral se estira más y crece más.', 'Baja lento y estira del todo.'],
+  'Peso muerto rumano': ['Rodillas un poco flexionadas y quietas.', 'Lleva el culo hacia atrás, como si cerraras una puerta con él.', 'La barra o las mancuernas bajan pegadas a las piernas hasta notar el femoral tirando.', 'Espalda recta siempre. Si notas la zona lumbar en vez del femoral, baja el peso.'],
+  'Hip thrust': ['Espalda alta apoyada en el banco, a la altura de las escápulas.', 'Barbilla metida y costillas abajo.', 'Sube hasta que la cadera quede recta y aprieta el glúteo un segundo.', 'Pies a una distancia en la que, arriba, las espinillas queden verticales.'],
+  'Patada de glúteo en polea': ['Tobillera en la polea baja y el tronco un poco inclinado.', 'Lleva la pierna hacia atrás sin arquear la espalda.', 'Aprieta el glúteo arriba.'],
+  'Abductores en máquina': ['Espalda pegada al respaldo.', 'Abre las piernas y aguanta un segundo.', 'Vuelve despacio.'],
+  'Aductores en máquina': ['Abre hasta notar el estiramiento por dentro del muslo, sin forzar.', 'Cierra apretando y vuelve despacio.', 'Espalda pegada al respaldo.'],
+  'Elevación de gemelos de pie': ['Baja el talón todo lo que puedas y aguanta 2 segundos abajo.', 'Sube del todo, de puntillas.', 'Sin rebotes: el rebote lo hace el tendón, no el gemelo.'],
+  'Elevación de gemelos sentado': ['Rodillas a 90°: trabaja sobre todo el sóleo.', 'Baja del todo y aguanta abajo.', 'Sube del todo y sin rebotes.'],
+  'Gemelos en prensa': ['Solo la punta de los pies en el borde de la plataforma.', 'Piernas casi rectas, sin bloquear la rodilla.', 'Deja bajar el talón todo lo que puedas y aguanta 2 segundos abajo.', 'Sube del todo y sin rebotar.'],
+  'Crunch': ['Enrolla la espalda llevando las costillas hacia la cadera.', 'No tires del cuello con las manos.', 'Sube poco: el movimiento es corto.'],
+  'Crunch en polea': ['De rodillas, con la cuerda junto a la cabeza.', 'Enrolla la columna llevando el pecho hacia la cadera.', 'No tires con los brazos ni bajes la cadera: se mueve solo el tronco.'],
+  'Elevaciones de piernas colgado': ['Cuelga quieto, sin balanceo.', 'Sube las rodillas y enrolla la cadera hacia arriba al final.', 'Baja despacio.'],
+  'Rueda abdominal': ['Empieza de rodillas.', 'Abdomen apretado y espalda redondeada: que no se hunda la zona lumbar.', 'Llega solo hasta donde controles.'],
+  'Plancha': ['Cuerpo recto de la cabeza a los talones.', 'Aprieta glúteo y abdomen.', 'Mejor 3 series bien hechas que una larga mal.'],
+  'Russian twist': ['Tronco inclinado hacia atrás y espalda recta.', 'Gira desde el tronco, no solo los brazos.', 'Controla el ritmo.'],
+  'Leñador en polea': ['Brazos casi rectos y el giro sale del tronco.', 'Pies firmes y cadera estable.', 'Sube y baja controlado.'],
+};
 const SHORT = {
   'press-banca-con-barra': 'Banca', 'sentadilla-con-barra': 'Sentadilla', 'peso-muerto': 'Peso muerto',
   'press-militar-con-barra': 'Press militar', 'remo-con-barra': 'Remo', 'hip-thrust': 'Hip thrust', 'peso-muerto-rumano': 'Rumano',
@@ -95,7 +172,7 @@ const slug = (s) => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const CATALOG = {};
 CATALOG_RAW.forEach(([name, p, s, o = '']) => {
   const id = slug(name), f = o.split(' ');
-  CATALOG[id] = { id, name, prim: p.split(' '), sec: s ? s.split(' ') : [], bw: f.includes('bw'), seg: f.includes('seg'), bar: f.includes('b'), db: f.includes('m'), inc: f.includes('m') ? 2 : 2.5 };
+  CATALOG[id] = { id, name, tips: TIPS_RAW[name] || [], prim: p.split(' '), sec: s ? s.split(' ') : [], bw: f.includes('bw'), seg: f.includes('seg'), bar: f.includes('b'), db: f.includes('m'), inc: f.includes('m') ? 2 : 2.5 };
 });
 
 // Rangos orientativos: 1RM estimado / peso corporal para llegar a Plata, Oro y Élite (por debajo de Plata, Bronce).
@@ -104,7 +181,7 @@ const RANKS = ['Bronce', 'Plata', 'Oro', 'Élite'];
 const RANK_COL = ['#c98a5a', '#c9ccd1', '#e8c35a', '#e8ff6b'];
 const STD = {
   pecho: [['press-banca-con-barra', [1, 1.25, 1.5]], ['press-banca-inclinado-con-barra', [0.85, 1.05, 1.3]], ['press-banca-con-mancuernas', [0.4, 0.5, 0.62]], ['fondos-en-paralelas', [1.4, 1.7, 2], 1]],
-  hombro: [['press-militar-con-barra', [0.6, 0.8, 1]], ['press-de-hombro-con-mancuernas', [0.25, 0.33, 0.42]]],
+  delt_ant: [['press-militar-con-barra', [0.6, 0.8, 1]], ['press-de-hombro-con-mancuernas', [0.25, 0.33, 0.42]]],
   dorsal: [['dominadas', [1.3, 1.55, 1.8], 1], ['remo-con-barra', [0.8, 1, 1.25]], ['jalon-al-pecho', [0.8, 1, 1.2]]],
   trapecio: [['remo-con-barra', [0.8, 1, 1.25]], ['peso-muerto', [1.5, 2, 2.5]]],
   cuadriceps: [['sentadilla-con-barra', [1.25, 1.5, 2]], ['prensa-de-piernas', [2.5, 3, 4]], ['sentadilla-hack', [1.25, 1.6, 2]]],
@@ -120,9 +197,13 @@ function G() {
   g.routines = g.routines || [];
   g.workouts = g.workouts || [];
   g.custom = g.custom || {};
+  Object.values(g.custom).forEach((c) => ['prim', 'sec'].forEach((k) => { if (c[k] && c[k].includes('hombro')) c[k] = c[k].map((m) => (m === 'hombro' ? 'delt_ant' : m)); }));
+  if (!g.priority) g.priority = ['pecho', 'delt_lat'];
   if (g.active === undefined) g.active = null;
   return g;
 }
+// Salto de peso del ejercicio en esta rutina (la pila de la máquina manda) o el del catálogo
+const incOf = (e) => num(e && e.inc) || exById(e.exId).inc;
 const exById = (id) => CATALOG[id] || G().custom[id] || { id, name: 'Ejercicio borrado', prim: [], sec: [], inc: 2.5 };
 const short = (ex) => SHORT[ex.id] || ex.name;
 const RESTS = [45, 60, 90, 120, 150, 180, 240, 300];
@@ -258,16 +339,20 @@ function suggest(e) {
     const before = Math.max(...seg.slice(0, -need).map((s) => s.e1));
     const recent = Math.max(...seg.slice(-need).map((s) => s.e1));
     if (recent <= before) {
-      const kg = Math.max(ex.inc, roundTo(top * 0.9, ex.inc));
+      const kg = Math.max(incOf(e), roundTo(top * 0.9, incOf(e)));
       return { kg, reps: range ? range.hi : minReps, deload: true,
         why: phase() === 'deficit' ? `${need} sesiones sin mejorar, normal en déficit. Hoy descarga a ${fmtKg(kg)} kg y vuelve a subir` : `${need} sesiones sin mejorar: hoy descarga a ${fmtKg(kg)} kg y vuelve a subir` };
     }
   }
+  // «Te sobraban»: todas las series apuntadas con 3 o más reps en la recámara
+  const rated = atTop.filter((s) => s.rir != null);
+  const easy = rated.length > 0 && rated.length === atTop.length && rated.every((s) => s.rir >= 3);
   if (range) {
     if (atTop.every((s) => (s.reps || 0) >= range.hi)) {
-      const kg = top + ex.inc;
-      return { kg, reps: range.lo, why: `Hiciste ${range.hi} en todas: toca subir a ${fmtKg(kg)} kg` };
+      const kg = top + incOf(e) * (easy ? 2 : 1);
+      return { kg, reps: range.lo, why: easy ? `Hiciste ${range.hi} en todas y te sobraban: sube a ${fmtKg(kg)} kg` : `Hiciste ${range.hi} en todas: toca subir a ${fmtKg(kg)} kg` };
     }
+    if (easy) return { kg: top, reps: range.hi, why: `La última vez te sobraban reps. Mismo peso y a por ${range.hi}, hasta quedarte a 1-2 del fallo` };
     const reps = Math.min(range.hi, minReps + 1);
     return { kg: top, reps, why: phase() === 'deficit' ? `Mismo peso, busca ${reps}.` : `Mismo peso, busca ${reps}. Subes al hacer ${range.hi} en todas` };
   }
@@ -349,7 +434,7 @@ const ST = {
   listo: ['#e8ff6b', 'Listo'], medias: ['#e8c35a', 'A medias'], cargado: ['#e0524a', 'Cargado'], nada: ['#3a3d33', 'Sin entrenar'],
 };
 function rankOf(m) {
-  const bw = Number(db.settings.weight);
+  const bw = bodyW();
   if (!bw || !STD[m]) return null;
   let best = null;
   STD[m].forEach(([id, t, isBw]) => {
@@ -366,7 +451,8 @@ function rankOf(m) {
 const SHAPES = {
   front: {
     mirror: {
-      hombro: 'M44,50 C34,50 27,57 27,68 C27,74 30,78 32,80 C34,70 38,62 47,58 Z',
+      delt_ant: 'M44,50 C34,50 27,57 27,68 C27,74 30,78 32,80 C34,70 38,62 47,58 Z',
+      delt_lat: 'M37,52 C31,55 27,61 27,68 C27,74 30,78 32,80 C32.5,72 34,64 38.5,57.5 Z',
       pecho: 'M48,56 C54,53 59,54 59,56 L59,76 C53,79 44,78 38,74 C37,66 41,59 48,56 Z',
       biceps: 'M30,82 C27,90 27,100 29,108 C33,110 37,108 38,100 C38,92 36,85 33,80 Z',
       antebrazo: 'M28,112 C25,122 24,134 25,146 C28,148 31,148 33,146 C35,134 37,122 37,111 Z',
@@ -380,7 +466,8 @@ const SHAPES = {
   back: {
     mirror: {
       trapecio: 'M60,40 L48,46 C44,50 42,54 44,58 L60,72 Z',
-      hombro: 'M44,50 C34,50 27,57 27,68 C27,74 30,78 32,80 C34,70 38,62 47,58 Z',
+      delt_post: 'M44,50 C34,50 27,57 27,68 C27,74 30,78 32,80 C34,70 38,62 47,58 Z',
+      delt_lat: 'M37,52 C31,55 27,61 27,68 C27,74 30,78 32,80 C32.5,72 34,64 38.5,57.5 Z',
       dorsal: 'M45,62 C40,74 40,90 46,104 L58,98 L58,76 Z',
       triceps: 'M30,82 C27,90 27,100 29,108 C33,110 37,108 38,100 C38,92 36,85 33,80 Z',
       antebrazo: 'M28,112 C25,122 24,134 25,146 C28,148 31,148 33,146 C35,134 37,122 37,111 Z',
@@ -415,6 +502,9 @@ function bodySVG(side, info, w = 120, h = 260, tap = true) {
 function newExEntry(exId, opt = {}) {
   const e = { exId, rid: opt.rid || null, target: opt.reps || '', rest: Number(opt.rest) || 120, sets: [] };
   if (opt.note) e.note = String(opt.note);
+  if (num(opt.inc)) e.inc = num(opt.inc);
+  if (opt.plates) e.plates = true;
+  if (opt.ss) e.ss = true;
   const startKg = num(opt.kg);
   const ss = sessions(exId, e.rid);
   const prev = ss.length ? ss[ss.length - 1].sets : [];
@@ -423,7 +513,7 @@ function newExEntry(exId, opt = {}) {
   const range0 = parseRange(e.target);
   if (startKg != null && e.rid && !ss.some((x) => x.w.routineId === e.rid && x.start > (opt.since || 0))) {
     const reps = range0 ? range0.hi : 8;
-    sug = { kg: startKg, reps, why: `Peso de partida: ${fmtKg(startKg)} kg. Busca ${reps}; si te sobran, sube la próxima vez` };
+    sug = { kg: startKg, reps, why: `Peso de partida: ${fmtKg(startKg)} kg. Busca ${reps}; si te sobran, sube la próxima vez.` };
   }
   e.sug = sug;
   if (sug && sug.deload) e.deload = true;
@@ -438,10 +528,11 @@ function newExEntry(exId, opt = {}) {
   return e;
 }
 function startWorkout(r) {
+  hideUndo();
   const g = G();
   if (g.active) { toast('Ya tienes un entreno en marcha'); show('gym'); return; }
   const a = { id: uid(), start: Date.now(), name: r ? r.name : 'Entreno libre', routineId: r ? r.id : null, exercises: [], restEnd: 0, view: 'focus', cur: null };
-  if (r) r.items.forEach((it) => a.exercises.push(newExEntry(it.exId, { rid: r.id, sets: it.sets, reps: it.reps, rest: it.rest, kg: it.kg, note: it.note, since: r.kgSince })));
+  if (r) r.items.forEach((it) => a.exercises.push(newExEntry(it.exId, { rid: r.id, sets: it.sets, reps: it.reps, rest: it.rest, kg: it.kg, note: it.note, inc: it.inc, plates: it.plates, ss: it.ss, since: it.kgSince ?? r.kgSince })));
   g.active = a; save();
   show('gym');
   if (!a.exercises.length) openPicker((id) => { a.exercises.push(newExEntry(id)); save(); renderGym(); });
@@ -454,6 +545,14 @@ function firstOpen(a, from = 0) {
   }
   return null;
 }
+// Superserie: de A se pasa a B sin descanso; tras B se vuelve a A con el descanso de B
+function nextAfter(a, c) {
+  const e = a.exercises[c.i], nx = a.exercises[c.i + 1], pv = a.exercises[c.i - 1];
+  if (e.ss && nx) { const j = nx.sets.findIndex((s) => !s.done); if (j >= 0) return { next: { i: c.i + 1, j }, rest: 0 }; }
+  if (pv && pv.ss) { const j = pv.sets.findIndex((s) => !s.done); if (j >= 0) return { next: { i: c.i - 1, j }, rest: e.rest }; }
+  return { next: firstOpen(a, c.i), rest: e.rest };
+}
+const ssMate = (a, i) => (a.exercises[i].ss ? a.exercises[i + 1] : a.exercises[i - 1] && a.exercises[i - 1].ss ? a.exercises[i - 1] : null);
 function curSet(a) {
   const c = a.cur, s = c && a.exercises[c.i] && a.exercises[c.i].sets[c.j];
   if (!s || s.done) a.cur = firstOpen(a, c ? c.i : 0);
@@ -477,6 +576,7 @@ function renderFocus() {
   else if (!c) box.innerHTML = doneHTML(a);
   else box.innerHTML = setHTML(a, c);
   box.className = a.restEnd ? (a.restEnd <= Date.now() ? 'f-rest over' : 'f-rest') : c ? 'f-set' : 'f-done';
+  document.body.classList.toggle('focus-set', !a.restEnd && !!c);
   tick();
   // Tras repintar, el foco del teclado vuelve al botón principal en vez de perderse
   if (had) (box.querySelector('.btn-hecha') || box).focus({ preventScroll: true });
@@ -490,7 +590,7 @@ function setHTML(a, c) {
   const marks = e.sets.map((x, j) => `<i class="${x.done ? 'd' : j === c.j ? 'c' : ''}"></i>`).join('');
   const ss = sessions(e.exId, e.rid), last = ss[ss.length - 1];
   const kg = valKg(s);
-  let delta = num(s.pkg) ? 'Primera vez: peso de partida de tu rutina' : 'Primera vez: elige un peso cómodo';
+  let delta = num(s.pkg) ? '' : 'Primera vez: elige un peso cómodo';
   if (last && !ex.bw) {
     const d = kg - last.kg;
     delta = d > 0 ? `+${fmtKg(d)} kg desde ${relDay(last.start)}` : d < 0 ? `${fmtKg(d)} kg desde ${relDay(last.start)}` : `Mismo peso que ${relDay(last.start)}`;
@@ -502,34 +602,54 @@ function setHTML(a, c) {
       <div class="marks" aria-hidden="true">${marks}</div>
     </header>
     ${e.sug ? `<p class="f-coach${e.sug.deload ? ' deload' : ''}">${esc(e.sug.why)}</p>` : ''}
+    ${ssMate(a, c.i) ? `<p class="f-ss">${e.ss ? `Superserie → luego ${esc(exById(ssMate(a, c.i).exId).name.toLowerCase())}, sin descanso` : `Superserie → después descansas y vuelves a ${esc(exById(ssMate(a, c.i).exId).name.toLowerCase())}`}</p>` : ''}
     ${e.note ? `<p class="f-note">${esc(e.note)}</p>` : ''}
     ${ex.bw ? `
       <div class="f-weight"><button class="pm" data-g="r-" aria-label="Una menos">−</button>
         <div class="f-num" id="f-kg"><span class="n" id="f-repv">${valReps(s)}</span><span class="u">${unit}</span></div>
         <button class="pm" data-g="r+" aria-label="Una más">+</button></div>` : `
-      <div class="f-weight"><button class="pm" data-g="kg-" aria-label="Quitar ${fmtKg(ex.inc)} kg">−</button>
+      <div class="f-weight"><button class="pm" data-g="kg-" aria-label="Quitar ${fmtKg(incOf(e))} kg">−</button>
         <div class="f-num" id="f-kg" title="Desliza arriba o abajo para cambiar el peso"><span class="n" id="f-kgv">${fmtKg(kg)}</span><span class="u">kg${ex.db ? ' cada una' : ''}</span></div>
-        <button class="pm" data-g="kg+" aria-label="Añadir ${fmtKg(ex.inc)} kg">+</button></div>
+        <button class="pm" data-g="kg+" aria-label="Añadir ${fmtKg(incOf(e))} kg">+</button></div>
       <div class="f-reps"><button class="pm sm" data-g="r-" aria-label="Una rep menos">−</button><span class="n" id="f-repv">× ${valReps(s)}</span><button class="pm sm" data-g="r+" aria-label="Una rep más">+</button></div>`}
+    <p class="f-delta" id="f-delta">${esc(delta)}</p>
     <div id="f-extra">${extraHTML(e, kg)}</div>
     <footer class="f-foot">
-      <div class="f-links"><button class="link" data-g="list">☰ Lista</button><span id="f-delta">${esc(delta)}</span></div>
+      <div class="f-links"><span class="f-l2"><button class="link" data-g="list">Lista</button><button class="link" data-g="swap" data-i="${c.i}">Cambiar</button>${ex.tips && ex.tips.length ? `<button class="link" data-g="tips" data-ex="${e.exId}">Técnica</button>` : ''}</span></div>
       <button class="btn-hecha" data-g="done">Hecha</button>
     </footer>`;
 }
+// Calentamiento: solo en la primera serie del primer ejercicio que trabaja ese músculo hoy
+function warmupFor(e, kg) {
+  const a = G().active, ex = exById(e.exId);
+  if (!a || ex.bw || !(kg >= 20) || e.sets.some((s) => s.done)) return null;
+  const i = a.exercises.indexOf(e);
+  if (a.exercises.slice(0, i).some((o) => o.sets.some((s) => s.done) && exById(o.exId).prim.some((m) => ex.prim.includes(m)))) return null;
+  const inc = incOf(e), w1 = roundTo(kg * 0.5, inc), w2 = roundTo(kg * 0.75, inc);
+  return [[w1, 10], [w2, 4]].filter(([w], k, arr) => w > 0 && w < kg && (k === 0 || w !== arr[0][0]));
+}
+// Las últimas veces que hiciste este ejercicio (primero las de esta rutina)
+function historyHTML(e) {
+  const ex = exById(e.exId), ss = sessions(e.exId, e.rid).slice(-3).reverse();
+  if (!ss.length) return '';
+  return `<div class="f-hist"><p>Las últimas veces</p>${ss.map((s) => `<div><span>${relDay(s.start)}</span><b>${ex.bw ? s.sets.map((x) => x.reps).join(' · ') : (() => { const kgs = [...new Set(s.sets.map((x) => x.kg))]; return kgs.length === 1 ? `${fmtKg(kgs[0])} × ${s.sets.map((x) => x.reps).join(' · ')}` : s.sets.map((x) => `${fmtKg(x.kg)}×${x.reps}`).join(' · '); })()}</b></div>`).join('')}</div>`;
+}
 function extraHTML(e, kg) {
   const ex = exById(e.exId);
-  if (ex.bw) return '';
+  if (ex.bw) return historyHTML(e);
   let h = '';
-  if (ex.bar) { const pl = platesFor(kg); h += `<div class="f-bar">${pl && pl.plates.length ? barSVG(pl.plates) : ''}<p>${plateText(pl)}</p></div>`; }
+  const wu = e.sets[0] && !e.sets[0].done && G().active && G().active.cur && G().active.exercises[G().active.cur.i] === e && G().active.cur.j === 0 ? warmupFor(e, kg) : null;
+  if (wu && wu.length) h += `<p class="f-warm">Calienta antes: ${wu.map(([w, r]) => `<b>${fmtKg(w)} × ${r}</b>`).join(' · ')}</p>`;
+  if (e.plates && kg > 0) { const pl = platesFor(kg, 0); h += `<div class="f-bar">${pl && pl.plates.length ? barSVG(pl.plates) : ''}<p>Discos por lado: ${pl && pl.plates.length ? pl.plates.map(fmtKg).join(' + ') : '—'}${pl && pl.rest ? ` · sobran ${fmtKg(pl.rest)} kg` : ''}</p></div>`; }
+  else if (ex.bar) { const pl = platesFor(kg); h += `<div class="f-bar">${pl && pl.plates.length ? barSVG(pl.plates) : ''}<p>${plateText(pl)}</p></div>`; }
   else if (ex.db && kg) h += `<p class="f-plain">Dos mancuernas de ${fmtKg(kg)} kg</p>`;
   const best = bestE1(e.exId), fc = forecast(e.exId);
   if (best > 0 && kg > 0) {
     const pct = Math.round((kg / best) * 100);
     h += `<div class="rule"><div class="track"><div class="fill" style="width:${Math.min(100, pct)}%"></div>${fc && !fc.flat ? '<div class="goal"></div>' : ''}</div>
-      <div class="lab"><span><b>${pct} %</b> de tu máximo</span>${fc && !fc.flat ? `<span>${fmtKg(fc.target)} kg el <b>${dateShort(fc.date)}</b></span>` : ''}</div></div>`;
+      <div class="lab"><span><b>${pct} %</b> de tu mejor marca estimada</span>${fc && !fc.flat ? `<span>${fmtKg(fc.target)} kg el <b>${dateShort(fc.date)}</b></span>` : ''}</div></div>`;
   }
-  return h;
+  return h + historyHTML(e);
 }
 function updateLive(dir) {
   const a = G().active, c = a && a.cur; if (!c) return;
@@ -541,7 +661,7 @@ function updateLive(dir) {
 function stepKg(n) {
   const a = G().active, c = a && a.cur; if (!c || !n) return;
   const e = a.exercises[c.i], s = e.sets[c.j], ex = exById(e.exId);
-  s.kg = String(Math.max(0, r1(valKg(s) + n * ex.inc))); save(); updateLive(n > 0 ? 1 : -1);
+  s.kg = String(Math.max(0, r1(valKg(s) + n * incOf(e)))); save(); updateLive(n > 0 ? 1 : -1);
 }
 function stepReps(n) {
   const a = G().active, c = a && a.cur; if (!c) return;
@@ -559,10 +679,12 @@ function restHTML(a) {
     const prop = num(l.preps) || num(l.reps), r = parseRange(a.exercises[a.lastDone.i].target);
     let lo = r ? r.lo - 1 : prop - 2, hi = r ? r.hi : prop + 2;
     lo = Math.max(1, Math.min(lo, num(l.reps) - 1)); hi = Math.max(hi, num(l.reps) + 1);
-    if (hi - lo > 6) lo = hi - 6;
+    if (hi - lo > 5) lo = hi - 5;
     const vals = []; for (let v = lo; v <= hi; v++) vals.push(v);
     chips = `<div class="did"><p>¿Cuántas ${lex.seg ? 's' : 'reps'}? ${prop ? `Tocaban ${prop}.` : ''}</p>
-      <div class="chips">${vals.map((v) => `<button data-g="did" data-v="${v}" class="${String(v) === l.reps ? 'on' : ''}">${v}</button>`).join('')}</div></div>`;
+      <div class="chips">${vals.map((v) => `<button data-g="did" data-v="${v}" class="${String(v) === l.reps ? 'on' : ''}" aria-pressed="${String(v) === l.reps}">${v}</button>`).join('')}</div>
+      <p class="did2">¿Cuántas más podías hacer? <span>Opcional</span></p>
+      <div class="chips rir">${[[0, '0'], [1, '1'], [2, '2'], [3, '3+']].map(([v, t]) => `<button data-g="rir" data-v="${v}" class="${num(l.rir) === v ? 'on' : ''}" aria-pressed="${num(l.rir) === v}" aria-label="${v === 3 ? '3 o más' : v} en la recámara">${t}</button>`).join('')}</div></div>`;
   }
   const next = c ? `<div class="next"><span>${ne === a.exercises[a.lastDone?.i] ? `Siguiente · serie ${c.j + 1}` : `Siguiente · ${esc(nex.name)}`}</span><b>${nex.bw ? `${valReps(ns)} ${nex.seg ? 's' : 'reps'}` : `${fmtKg(valKg(ns))} kg × ${valReps(ns)}`}</b></div>` : '<div class="next"><span>Era la última serie</span><b>Entreno completo</b></div>';
   const elapsed = Math.max(0, total - Math.max(0, left));
@@ -610,10 +732,10 @@ function doneSet() {
   const rec = prRecord(e.exId, kg, reps, a, s);
   s.pr = rec ? rec.type : null;
   a.lastDone = { i: c.i, j: c.j };
-  const next = firstOpen(a, c.i);
+  const { next, rest } = nextAfter(a, c);
   a.cur = next;
-  a.restTotal = e.rest; a.restAlerted = false;
-  a.restEnd = next ? Date.now() + e.rest * 1000 : 0;
+  a.restTotal = rest; a.restAlerted = false;
+  a.restEnd = next && rest ? Date.now() + rest * 1000 : 0;
   save(); renderFocus(); showUndo();
   if (rec) showPR(e, kg, reps, rec);
 }
@@ -635,6 +757,22 @@ function moveEx(d) {
   a.cur = { i, j }; save(); renderFocus();
   const box = $('#focus');
   if (box.animate && !reduceMotion()) box.animate([{ transform: `translateX(${d * 30}px)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: EASE });
+}
+// Máquina ocupada: cambia las series que faltan por otro ejercicio del mismo músculo
+function swapEx(i) {
+  const a = G().active, e = a && a.exercises[i]; if (!e) return;
+  const ex = exById(e.exId);
+  openPicker((id) => {
+    if (id === e.exId) return;
+    const done = e.sets.filter((s) => s.done), left = e.sets.length - done.length;
+    const ne = newExEntry(id, { rid: e.rid, sets: left || e.sets.length, reps: e.target, rest: e.rest });
+    if (e.ss) ne.ss = true;
+    if (!done.length) a.exercises.splice(i, 1, ne);
+    else { e.sets = done; ne.ss = e.ss; e.ss = false; a.exercises.splice(i + 1, 0, ne); }
+    a.cur = { i: done.length ? i + 1 : i, j: 0 };
+    save(); renderGym();
+    toast(`Cambiado a ${exById(id).name.toLowerCase()}`);
+  }, ex.prim[0], 'Cambiar ejercicio');
 }
 function toList() { const a = G().active; a.view = 'list'; save(); renderGym(); }
 function toFocus(i, j) { const a = G().active; a.view = 'focus'; if (i != null) a.cur = { i, j }; save(); renderGym(); }
@@ -793,7 +931,7 @@ function storyFromWorkout(w) {
 function finishWorkout() {
   const g = G(), a = g.active;
   const exercises = a.exercises
-    .map((e) => ({ exId: e.exId, deload: !!e.deload, sets: e.sets.filter((s) => s.done).map((s) => ({ kg: num(s.kg) || 0, reps: num(s.reps) || 0, pr: s.pr || null })) }))
+    .map((e) => ({ exId: e.exId, deload: !!e.deload, sets: e.sets.filter((s) => s.done).map((s) => ({ kg: num(s.kg) || 0, reps: num(s.reps) || 0, pr: s.pr || null, ...(num(s.rir) != null ? { rir: num(s.rir) } : {}) })) }))
     .filter((e) => e.sets.length);
   if (!exercises.length) { toast('No has marcado ninguna serie. Márcalas o descarta el entreno.'); return; }
   const w = { id: a.id, date: dayKey(new Date(a.start)), start: a.start, end: Date.now(), name: a.name, routineId: a.routineId, exercises };
@@ -974,21 +1112,34 @@ function renderGymHome() {
     <button class="rec-card" data-g="recovery">
       ${bodySVG('front', info, 62, 134, false)}
       <ul>
-        <li><i class="dot" style="background:${ST.listo[0]}"></i>Listos: ${ready.length ? ready.slice(0, 3).join(', ') : '—'}</li>
+        <li><i class="dot" style="background:${ST.listo[0]}"></i>Listos: ${ready.length ? ready.slice(0, 3).join(', ') : 'ninguno'}</li>
         <li><i class="dot" style="background:${ST.medias[0]}"></i>A medias: ${half.length ? half.slice(0, 3).join(', ') : 'ninguno'}</li>
         <li><i class="dot" style="background:${ST.cargado[0]}"></i>Cargados: ${loaded.length ? loaded.slice(0, 3).join(', ') : 'ninguno'}</li>
         <li class="mut">${advice} · Ver recuperación</li>
       </ul>
     </button>
+    ${weekCard()}
     <h2 class="sec">Rutinas</h2>
     ${g.routines.map(routineCard).join('')}
     <div class="row"><button class="btn-ghost" data-g="new-routine">+ Nueva rutina</button><button class="btn-ghost" data-g="free">Entreno libre</button></div>
     <button class="btn-ghost" data-g="exercises" style="margin-top:8px">Progreso y récords por ejercicio</button>
     ${recent.length ? `<h2 class="sec">Últimos entrenos</h2>${recent.map(workoutCard).join('')}` : ''}`;
 }
+function weekCard() {
+  const g = G(); if (!g.routines.length && !g.workouts.length) return '';
+  const d = weekData(), pr = g.priority.filter((m) => MUSCLES[m]);
+  const short2 = (m) => MUSCLES[m].replace('Hombro ', 'Hombro ').toLowerCase();
+  const low = Object.keys(MUSCLES).filter((m) => d.hasPlan && d.plan[m] > 0 && d.plan[m] < weekMin(m));
+  return `<button class="rec-card wk-card" data-g="week">
+    <span class="wk-h"><span>Series esta semana</span><b>Ver todos ›</b></span>
+    ${pr.map((m) => `<span class="wk-r"><span>${cap(short2(m))}</span><b>${fmtSets(d.done[m])}<small> / ${fmtSets(Math.max(weekMin(m), d.plan[m]))}</small></b></span>`).join('')}
+    <span class="mut">${low.length ? `Se queda corto: ${low.slice(0, 2).map(short2).join(', ')}` : 'Tu plan cubre todos los músculos'}</span>
+  </button>`;
+}
 function routineCard(r) {
   const last = sorted().reverse().find((w) => w.routineId === r.id);
-  const days = (r.days || []).length ? DAYS.filter(([d]) => r.days.includes(d)).map(([, l]) => l).join(' ') + ' · ' : '';
+  const DN = { 1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes', 6: 'Sábado', 0: 'Domingo' };
+  const days = (r.days || []).length ? DAYS.filter(([d]) => r.days.includes(d)).map(([d]) => DN[d]).join(', ') + ' · ' : '';
   return `<div class="routine">
     <button class="routine-info" data-g="edit" data-id="${r.id}">
       <h3>${esc(r.name)}</h3>
@@ -1052,6 +1203,7 @@ function exCard(e, i) {
     <div class="ex-foot">
       <button class="link" data-g="add-set" data-i="${i}">+ Serie</button>
       <button class="link" data-g="rm-set" data-i="${i}">− Serie</button>
+      <button class="link" data-g="swap" data-i="${i}">Cambiar</button>
       <button class="link danger" data-g="rm-ex" data-i="${i}">Quitar ejercicio</button>
     </div>
   </section>`;
@@ -1074,7 +1226,7 @@ function checkSet(i, j) {
 
 /* ---------- Hoja (rutinas, progreso, recuperación, resumen) ---------- */
 
-function openGSheet(title) { $('#gsheet-title').textContent = title; openSheet($('#gsheet')); $('#gsheet').scrollTop = 0; }
+function openGSheet(title) { if (document.body.classList.contains('focusing')) $('#undo').hidden = true; $('#gsheet-title').textContent = title; openSheet($('#gsheet')); $('#gsheet').scrollTop = 0; }
 function closeGSheet() {
   closeSheet($('#gsheet')); editing = null;
   if (!$('#view-gym').hidden) renderGym();
@@ -1097,7 +1249,7 @@ function renderEditor() {
     <p class="hint">¿Qué días toca? Así sé qué ponerte cada día.</p>
     <div class="days">${DAYS.map(([d, l]) => `<button class="day-b${editing.days.includes(d) ? ' on' : ''}" data-g="r-day" data-d="${d}" aria-pressed="${editing.days.includes(d)}">${l}</button>`).join('')}</div>
     <p class="hint">Cuando hagas las reps máximas en todas las series, te subo el peso.</p>
-    ${editing.items.map((it, k) => `<div class="ri">
+    ${editing.items.map((it, k) => `<div class="ri${it.ss || (k > 0 && editing.items[k - 1].ss) ? ' ri-ss' : ''}">
       <div class="ri-top"><strong>${esc(exById(it.exId).name)}</strong>
         <span class="ord"><button class="link" data-g="r-up" data-k="${k}" aria-label="Subir">↑</button><button class="link" data-g="r-down" data-k="${k}" aria-label="Bajar">↓</button><button class="link danger" data-g="r-rm" data-k="${k}">Quitar</button></span></div>
       <div class="grid3 ri-grid">
@@ -1105,7 +1257,12 @@ function renderEditor() {
         <label>Reps mín.<input data-rf="rmin" data-k="${k}" inputmode="numeric" value="${esc(String(it.reps).split('-')[0] || '')}" placeholder="8"></label>
         <label>Reps máx.<input data-rf="rmax" data-k="${k}" inputmode="numeric" value="${esc(String(it.reps).split('-')[1] || '')}" placeholder="12"></label>
         <label>Descanso<select data-rf="rest" data-k="${k}">${RESTS.map((s) => `<option value="${s}"${Number(it.rest) === s ? ' selected' : ''}>${clock(s)}</option>`).join('')}</select></label>
-        <label>Peso inicial<input data-rf="kg" data-k="${k}" inputmode="decimal" value="${esc(it.kg ?? '')}" placeholder="kg"></label>
+        <label>Peso inicial<input data-rf="kg" data-k="${k}" inputmode="decimal" value="${esc(it.kg != null && it.kg !== '' ? String(it.kg).replace('.', ',') : '')}" placeholder="kg"></label>
+        <label>Subir (kg)<input data-rf="inc" data-k="${k}" inputmode="decimal" value="${esc(it.inc != null && it.inc !== '' ? String(it.inc).replace('.', ',') : '')}" placeholder="${fmtKg(exById(it.exId).inc)}"></label>
+      </div>
+      <div class="ri-flags">
+        <button class="flag${it.plates ? ' on' : ''}" data-g="r-flag" data-f="plates" data-k="${k}" aria-pressed="${!!it.plates}">Ver discos por lado</button>
+        ${k < editing.items.length - 1 ? `<button class="flag${it.ss ? ' on' : ''}" data-g="r-flag" data-f="ss" data-k="${k}" aria-pressed="${!!it.ss}">Superserie con el siguiente</button>` : ''}
       </div>
       <label class="ri-note">Nota de técnica<input data-rf="note" data-k="${k}" value="${esc(it.note ?? '')}" placeholder="Opcional: sale en el modo serie"></label></div>`).join('')}
     <button class="btn-ghost" data-g="r-add">+ Añadir ejercicio</button>
@@ -1115,8 +1272,8 @@ function renderEditor() {
 
 /* Selector de ejercicios */
 let pickCb = null, pickMuscle = null;
-function openPicker(cb, muscle = null) {
-  pickCb = cb; pickMuscle = muscle;
+function openPicker(cb, muscle = null, title = 'Añadir ejercicio') {
+  pickCb = cb; pickMuscle = muscle; $('#picker-title').textContent = title;
   $('#picker-q').value = '';
   openSheet($('#picker'));
   renderPicker();
@@ -1157,7 +1314,7 @@ function openProgressList() {
 function openProgress(exId) { progEx = exId; openGSheet(exById(exId).name); renderProgress(); }
 function renderProgress() {
   const ex = exById(progEx), ss = sessions(progEx);
-  const muscles = `<p class="hint">${ex.prim.map((m) => MUSCLES[m]).join(', ')}${ex.sec.length ? ` · también ${ex.sec.map((m) => MUSCLES[m]).join(', ').toLowerCase()}` : ''}</p>`;
+  const muscles = `<p class="hint">${ex.prim.map((m) => MUSCLES[m]).join(', ')}${ex.sec.length ? ` · también ${ex.sec.map((m) => MUSCLES[m]).join(', ').toLowerCase()}` : ''}${ex.tips && ex.tips.length ? ` · <button class="link-mut" data-g="tips" data-ex="${ex.id}">Cómo se hace</button>` : ''}</p>`;
   if (!ss.length) { $('#gsheet-body').innerHTML = muscles + '<p class="empty">Aún no has hecho este ejercicio.</p>'; return; }
   const bw = ex.bw || ss.every((s) => s.kg === 0);
   const metrics = bw ? [['reps', ex.seg ? 'Segundos' : 'Reps máx.']] : [['e1', 'Máx. estimado'], ['kg', 'Peso máx.'], ['vol', 'Volumen']];
@@ -1220,16 +1377,65 @@ function chart(pts, fc) {
   </svg>`;
 }
 
+/* Técnica de un ejercicio */
+function openTips(exId) {
+  const ex = exById(exId), a = G().active, e = a && a.exercises.find((x) => x.exId === exId);
+  openGSheet(ex.name);
+  $('#gsheet-body').innerHTML = `
+    <p class="hint">${ex.prim.map((m) => MUSCLES[m]).join(', ')}${ex.sec.length ? ` · también ${ex.sec.map((m) => MUSCLES[m]).join(', ').toLowerCase()}` : ''}</p>
+    <ol class="tips">${ex.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>
+    ${e && e.note ? `<p class="tip-note"><b>Tu nota</b>${esc(e.note)}</p>` : ''}`;
+}
+
+/* Series por semana y músculo */
+// Mínimo orientativo de series semanales (una serie cuenta entera en el músculo principal y media en el secundario)
+const WEEK_MIN = { antebrazo: 4, oblicuos: 4, lumbar: 4, trapecio: 4, aductores: 4, abdomen: 6, gemelo: 6, delt_post: 8, delt_ant: 6 };
+const weekMin = (m) => (G().priority.includes(m) ? 12 : WEEK_MIN[m] ?? 10);
+function weekStart() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); }
+function setsByMuscle(list) {
+  const out = {}; Object.keys(MUSCLES).forEach((m) => (out[m] = 0));
+  list.forEach(([exId, n]) => { const ex = exById(exId); ex.prim.forEach((m) => out[m] != null && (out[m] += n)); ex.sec.forEach((m) => out[m] != null && (out[m] += n / 2)); });
+  return out;
+}
+function weekData() {
+  const g = G(), from = weekStart();
+  const done = [];
+  g.workouts.filter((w) => w.start >= from).forEach((w) => w.exercises.forEach((e) => done.push([e.exId, e.sets.length])));
+  if (g.active) g.active.exercises.forEach((e) => done.push([e.exId, e.sets.filter((s) => s.done).length]));
+  const plan = [];
+  g.routines.forEach((r) => (r.days || []).forEach(() => r.items.forEach((it) => plan.push([it.exId, Number(it.sets) || 0]))));
+  return { done: setsByMuscle(done), plan: setsByMuscle(plan), hasPlan: plan.length > 0 };
+}
+const fmtSets = (n) => fmtKg(Math.round(n * 2) / 2);
+function weekStatus(m, n) { const lo = weekMin(m); return n < lo ? ['corto', 'Corto'] : n > 22 ? ['mucho', 'Demasiado'] : ['bien', 'Bien']; }
+function openWeek() {
+  const g = G(), d = weekData(), pr = g.priority;
+  const ms = Object.keys(MUSCLES).sort((a, b) => pr.includes(b) - pr.includes(a) || d.plan[b] - d.plan[a]);
+  openGSheet('Series por semana');
+  $('#gsheet-body').innerHTML = `
+    <p class="hint">${d.hasPlan ? 'La barra gris es lo que suman tus rutinas en una semana; la blanca, lo que llevas desde el lunes. La raya marca el mínimo.' : 'Pon días a tus rutinas y te digo cuántas series suma cada músculo a la semana.'} La estrella marca tus prioridades: les pido al menos 12.</p>
+    <div class="wk-list">${ms.map((m) => {
+      const n = d.hasPlan ? d.plan[m] : d.done[m], [cls, txt] = weekStatus(m, n), lo = weekMin(m), on = pr.includes(m);
+      const S = Math.max(22, ...Object.keys(MUSCLES).map((x) => d.plan[x])), w = (x) => Math.min(100, (x / S) * 100).toFixed(1);
+      return `<div class="wk ${cls}">
+        <button class="star${on ? ' on' : ''}" data-g="prio" data-m="${m}" aria-pressed="${on}" aria-label="${on ? 'Quitar' : 'Marcar'} ${MUSCLES[m].toLowerCase()} como prioridad">${on ? '★' : '☆'}</button>
+        <div class="wk-b"><div class="wk-t"><span>${MUSCLES[m]}</span><span class="wk-n"><b>${fmtSets(n)}</b> ${d.hasPlan ? 'en el plan' : 'esta semana'}${cls !== 'bien' ? ` · <i>${txt}</i>` : ''}</span></div>
+          <div class="wk-bar" role="img" aria-label="Plan ${fmtSets(d.plan[m])}, llevas ${fmtSets(d.done[m])}, mínimo ${lo}"><s style="width:${w(d.plan[m])}%"></s><i style="width:${w(d.done[m])}%"></i><em style="left:${w(lo)}%"></em></div>
+          <small>Llevas ${fmtSets(d.done[m])} esta semana · mínimo ${lo}</small></div></div>`;
+    }).join('')}</div>
+    <p class="hint">Entre 10 y 20 series por semana es lo que mejor funciona para la mayoría. Más de 20 rara vez suma y cuesta recuperarse.</p>`;
+}
+
 /* Recuperación */
 function openRecovery() {
   openGSheet('Recuperación');
-  const info = muscleInfo(), bw = Number(db.settings.weight);
+  const info = muscleInfo(), bw = bodyW();
   const order = { cargado: 0, medias: 1, listo: 2, nada: 3 };
   const rows = Object.keys(MUSCLES).sort((a, b) => order[info[a].st] - order[info[b].st] || (info[b].rank ? info[b].rank.lvl : -1) - (info[a].rank ? info[a].rank.lvl : -1));
   $('#gsheet-body').innerHTML = `
     <div class="bodies">${bodySVG('front', info, 140, 300)}${bodySVG('back', info, 140, 300)}</div>
     <div class="legend">${['listo', 'medias', 'cargado'].map((k) => `<span><i class="dot" style="background:${ST[k][0]}"></i>${ST[k][1]}</span>`).join('')}</div>
-    ${bw ? '' : '<p class="hint" style="text-align:center">Pon tu peso en Ajustes para ver tus rangos (Bronce, Plata, Oro, Élite).</p>'}
+    ${bw ? '' : '<p class="hint" style="text-align:center">Apunta tu peso en Hoy para ver tus rangos (Bronce, Plata, Oro, Élite).</p>'}
     <div class="mrow">${rows.map((m) => muscleRow(m, info[m])).join('')}</div>
     <p class="hint">El color dice si el músculo está listo para otra sesión fuerte; el borde, su rango según lo que mueves respecto a tu peso. Los rangos son orientativos.</p>`;
 }
@@ -1239,11 +1445,11 @@ function muscleRow(m, i) {
   return `<button data-g="musc" data-m="${m}"><span class="dot" style="background:${i.fill}"></span><span>${MUSCLES[m]}</span>${rk ? `<span class="rk">${RANKS[rk.lvl]}</span>` : ''}<span class="w">${sub}</span></button>`;
 }
 function openMuscle(m) {
-  const info = muscleInfo(), i = info[m], rk = i.rank, bw = Number(db.settings.weight);
+  const info = muscleInfo(), i = info[m], rk = i.rank, bw = bodyW();
   openGSheet(MUSCLES[m]);
   const exs = [...Object.values(CATALOG), ...Object.values(G().custom)].filter((e) => e.prim.includes(m));
   let rank = '<p class="hint">Este músculo no tiene rango: se mide con ejercicios de aislamiento.</p>';
-  if (STD[m] && !bw) rank = '<p class="hint">Pon tu peso en Ajustes para ver su rango.</p>';
+  if (STD[m] && !bw) rank = '<p class="hint">Apunta tu peso en Hoy para ver su rango.</p>';
   else if (STD[m] && !rk) rank = `<p class="hint">Haz ${STD[m].map(([id]) => exById(id).name.toLowerCase()).slice(0, 2).join(' o ')} para ver su rango.</p>`;
   else if (rk) rank = `<div class="rank-big" style="border-color:${RANK_COL[rk.lvl]}"><b style="color:${RANK_COL[rk.lvl]}">${RANKS[rk.lvl]}</b>
       <span>Con ${esc(exById(rk.id).name.toLowerCase())}: máximo estimado ${fmtKg(r1(rk.e))} kg (${fmtKg(r1(rk.e / bw))} veces tu peso)</span>
@@ -1333,8 +1539,17 @@ document.addEventListener('click', async (ev) => {
       const l = a.lastDone, s = a.exercises[l.i].sets[l.j];
       s.reps = b.dataset.v;
       const rec = prRecord(a.exercises[l.i].exId, num(s.kg) || 0, num(s.reps), a, s); s.pr = rec ? rec.type : null;
-      save(); b.parentNode.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); return;
+      save(); b.parentNode.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); return;
     }
+    case 'rir': {
+      const l = a.lastDone, s = a.exercises[l.i].sets[l.j];
+      s.rir = num(s.rir) === Number(b.dataset.v) ? null : Number(b.dataset.v);
+      save(); b.parentNode.querySelectorAll('button').forEach((x) => { const on = s.rir != null && x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); return;
+    }
+    case 'swap': return swapEx(i);
+    case 'tips': return openTips(b.dataset.ex);
+    case 'week': return openWeek();
+    case 'prio': { const m = b.dataset.m; g.priority = g.priority.includes(m) ? g.priority.filter((x) => x !== m) : [...g.priority, m]; save(); return openWeek(); }
     case 'pr-close': return hidePR();
     case 'pr-share': {
       const d = prData; if (!d) return;
@@ -1365,7 +1580,8 @@ document.addEventListener('click', async (ev) => {
       if (to < 0 || to >= editing.items.length) return;
       [editing.items[k], editing.items[to]] = [editing.items[to], editing.items[k]]; return renderEditor();
     }
-    case 'r-rm': editing.items.splice(k, 1); return renderEditor();
+    case 'r-rm': editing.items.splice(k, 1); if (editing.items.length) editing.items[editing.items.length - 1].ss = false; return renderEditor();
+    case 'r-flag': { const it = editing.items[k], f = b.dataset.f; it[f] = !it[f]; return renderEditor(); }
     case 'r-save': {
       editing.name = $('#r-name').value.trim();
       if (!editing.name) { toast('Ponle nombre a la rutina'); $('#r-name').focus(); return; }
@@ -1401,8 +1617,8 @@ document.addEventListener('input', (ev) => {
       const [lo = '', hi = ''] = String(it.reps ?? '').split('-'), v = t.value.replace(/\D/g, '');
       const nlo = rf === 'rmin' ? v : lo, nhi = rf === 'rmax' ? v : hi;
       it.reps = nlo && nhi && nhi !== nlo ? `${nlo}-${nhi}` : nlo || nhi;
-    } else it[rf] = rf === 'rest' ? Number(t.value) : t.value;
-    if (rf === 'kg') editing.kgSince = Date.now();
+    } else it[rf] = rf === 'rest' ? Number(t.value) : rf === 'inc' ? num(t.value) : t.value;
+    if (rf === 'kg') it.kgSince = Date.now();
   }
   else if (t.id === 'r-name' && editing) editing.name = t.value;
 });
@@ -1427,6 +1643,9 @@ function importRoutines(d) {
       const o = { exId: ex.id, sets: Math.min(10, Math.max(1, Number(it.series ?? it.sets) || 3)), reps: String(it.reps ?? ''), rest: Number(it.descanso ?? it.rest) || 120 };
       if (num(it.kg) != null) o.kg = num(it.kg);
       if (it.nota || it.note) o.note = String(it.nota || it.note);
+      if (num(it.salto ?? it.inc)) o.inc = num(it.salto ?? it.inc);
+      if (it.discos || it.plates) o.plates = true;
+      if (it.superserie || it.ss) o.ss = true;
       return o;
     }).filter(Boolean);
     return { name: String(r.nombre || r.name || '').trim(), days: (r.dias || r.days || []).map(Number).filter((x) => x >= 0 && x <= 6), items };
@@ -1436,8 +1655,13 @@ function importRoutines(d) {
   parsed.forEach((r) => {
     const old = g.routines.find((x) => norm(x.name) === norm(r.name));
     g.routines.forEach((x) => { if (x !== old && x.days) x.days = x.days.filter((dd) => !r.days.includes(dd)); });
-    if (old) Object.assign(old, { name: r.name, days: r.days, items: r.items, kgSince: Date.now() });
-    else g.routines.push({ id: uid(), ...r, kgSince: Date.now() });
+    // El peso de partida solo vuelve a mandar en los ejercicios cuyo peso ha cambiado en el archivo
+    r.items.forEach((it) => {
+      const was = old && old.items.find((x) => x.exId === it.exId);
+      it.kgSince = was && num(was.kg) === num(it.kg) ? (was.kgSince ?? old.kgSince ?? 0) : Date.now();
+    });
+    if (old) { Object.assign(old, { name: r.name, days: r.days, items: r.items }); delete old.kgSince; }
+    else g.routines.push({ id: uid(), ...r });
   });
   save();
   if (!$('#view-gym').hidden) renderGym();

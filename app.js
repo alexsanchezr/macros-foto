@@ -16,7 +16,7 @@ const STORES = {
   'Otro': null,
 };
 const DEFAULT_MODEL = 'gemini-flash-latest';
-const APP_VERSION = 'v9.1';
+const APP_VERSION = 'v13';
 const CLAUDE_MODEL = 'claude-haiku-5-5';
 const ANTHROPIC_SDK = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.18.0/+esm';
 
@@ -78,6 +78,7 @@ let toastTimer;
 function toast(msg, ms = 2600) {
   const t = $('#toast');
   if (t._fade) { t._fade.cancel(); t._fade = null; }
+  $('#undo').hidden = true; undoFn = null; clearTimeout(undoTimer);
   t.textContent = msg; t.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => fadeHide(t), ms);
 }
@@ -100,6 +101,7 @@ let undoFn = null, undoTimer;
 function offerUndo(msg, fn) {
   const u = $('#undo');
   if (u._fade) { u._fade.cancel(); u._fade = null; }
+  const t = $('#toast'); clearTimeout(toastTimer); t.hidden = true;
   u.innerHTML = `${esc(msg)} <b>Deshacer</b>`; undoFn = fn; u.hidden = false;
   clearTimeout(undoTimer); undoTimer = setTimeout(() => { fadeHide(u); undoFn = null; }, 5000);
 }
@@ -112,6 +114,7 @@ $('#undo').addEventListener('click', () => {
 function openSheet(el) {
   if (el._closing) { el._closing.onfinish = null; el._closing.cancel(); el._closing = null; el.hidden = false; return; }
   if (!el.hidden) return;
+  $('#undo').hidden = true; $('#toast').hidden = true;
   el._ret = document.activeElement; el.hidden = false; el.scrollTop = 0;
   const t = el.querySelector('[tabindex="-1"]'); if (t) t.focus({ preventScroll: true });
   if (!noMotion() && el.animate) el.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420, easing: DRAWER });
@@ -147,6 +150,7 @@ function show(view) {
   showNow(view);
 }
 function showNow(view) {
+  $('#undo').hidden = true; $('#toast').hidden = true;
   document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== 'view-' + view));
   document.querySelectorAll('.tabs button').forEach((b) => { const on = b.dataset.view === view; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (view === 'hoy') renderHoy();
@@ -228,7 +232,9 @@ function renderHoy() {
       <div class="${k === 'p' && done ? 'hit' : k !== 'p' && t[k] > g[k] * 1.05 ? 'over' : ''}"><span class="nn" data-v="${k}2" data-to="${r0(t[k])}">${fmtN(t[k])}</span><span class="of">/${g[k]}</span>
       <div class="k"><i class="dot" style="background:var(--${k})"></i>${n}</div></div>`).join('')}
     </div>`;
+  $('#hoy-aviso').innerHTML = phaseCard() + backupCard();
   $('#hoy-gym').innerHTML = typeof gymTodayCard === 'function' ? gymTodayCard() : '';
+  $('#hoy-peso').innerHTML = weightCard();
   $('#hoy-lista').innerHTML = entries.length
     ? entries.slice().reverse().map(mealCard).join('')
     : `<p class="empty-big">Nada apuntado hoy. Haz una foto al plato y saco las macros.</p>`;
@@ -290,6 +296,147 @@ document.addEventListener('click', (ev) => {
   offerUndo(`${e.meal} borrad${fem(e.meal)}`, () => { db.entries.splice(i, 0, e); save(); refreshMeals(); });
 });
 
+/* ---------- Peso corporal: tendencia, ritmo y mantenimiento estimado ---------- */
+
+const PH_NAME = { deficit: 'Déficit', mantener: 'Mantener', volumen: 'Volumen' };
+const fmt1 = (n) => (Math.round(n * 10) / 10).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const daysAgo = (date) => Math.round((new Date(dayKey() + 'T12:00') - new Date(date + 'T12:00')) / 864e5);
+function weightSeries() { return (db.weights || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1)); }
+function lsSlope(pts) {
+  const n = pts.length, mx = pts.reduce((a, p) => a + p.x, 0) / n, my = pts.reduce((a, p) => a + p.y, 0) / n;
+  const sxx = pts.reduce((a, p) => a + (p.x - mx) ** 2, 0);
+  return sxx ? pts.reduce((a, p) => a + (p.x - mx) * (p.y - my), 0) / sxx : 0;
+}
+// Media de 7 días y pendiente (kg/día) de las últimas 4 semanas: necesita 4 pesos repartidos en 10 días o más
+function weightTrend() {
+  const ws = weightSeries(); if (!ws.length) return null;
+  const last7 = ws.filter((w) => daysAgo(w.date) < 7), base = last7.length ? last7 : [ws[ws.length - 1]];
+  const avg7 = base.reduce((a, w) => a + w.kg, 0) / base.length;
+  const win = ws.filter((w) => daysAgo(w.date) < 28);
+  let slope = null;
+  if (win.length >= 4 && daysAgo(win[0].date) - daysAgo(win[win.length - 1].date) >= 10) slope = lsSlope(win.map((w) => ({ x: -daysAgo(w.date), y: w.kg })));
+  return { avg7, slope, last: ws[ws.length - 1], n: win.length };
+}
+// Mantenimiento = lo que comes de media − lo que cambia tu peso (7700 kcal por kilo). Solo días con la comida apuntada entera (≥ 800 kcal).
+function maintenance() {
+  const t = weightTrend(); if (!t || t.slope == null) return null;
+  const byDay = {};
+  db.entries.forEach((e) => { if (daysAgo(e.date) < 28 && daysAgo(e.date) > 0) byDay[e.date] = (byDay[e.date] || 0) + sum(e.items).kcal; });
+  const days = Object.values(byDay).filter((k) => k >= 800);
+  if (days.length < 14) return { need: 14 - days.length };
+  const avg = days.reduce((a, b) => a + b, 0) / days.length;
+  return { kcal: Math.round((avg - t.slope * 7700) / 10) * 10, days: days.length };
+}
+function trendVerdict(t) {
+  if (!t || t.slope == null) return null;
+  const since = db.settings.phaseSince;
+  if (since && Date.now() - since < 14 * 864e5) { const d = 14 - Math.floor((Date.now() - since) / 864e5); return [`Plan nuevo: ${fmtN(db.settings.goals.kcal)} kcal. En ${d} ${d === 1 ? 'día' : 'días'} vemos cómo responde tu peso.`, 'calma']; }
+  const ph = db.settings.phase || 'deficit', wk = t.slope * 7, mo = t.slope * 30;
+  if (ph === 'volumen') return mo < 0 ? ['Estás bajando: añade 200-300 kcal', 'warn'] : mo < 0.2 ? ['Subes poco: añade 100-150 kcal', 'warn'] : mo > 1 ? ['Subes rápido y parte será grasa: quita 100-150 kcal', 'warn'] : ['Buen ritmo para el volumen', 'ok'];
+  if (ph === 'deficit') { const pct = (-wk / t.avg7) * 100; return pct > 1 ? ['Bajas rápido y puedes perder músculo: suma 100-150 kcal', 'warn'] : pct < 0.25 ? ['Casi no bajas: quita 100-150 kcal', 'warn'] : ['Buen ritmo para el déficit', 'ok']; }
+  return Math.abs(mo) > 0.5 ? [`Te estás ${mo > 0 ? 'subiendo' : 'bajando'}: ${mo > 0 ? 'quita' : 'suma'} unas 100 kcal`, 'warn'] : ['Peso estable', 'ok'];
+}
+const rateTxt = (t) => {
+  if (!t || t.slope == null) return '';
+  const ph = db.settings.phase, wk = t.slope * 7;
+  return `${wk >= 0 ? '+' : '−'}${fmt1(Math.abs(wk))} kg por semana`;
+};
+function weightCard() {
+  const t = weightTrend(), today = (db.weights || []).find((w) => w.date === dayKey()), v = trendVerdict(t);
+  const stats = t ? `<p class="pw-s"><span>Media 7 días <b>${fmt1(t.avg7)} kg</b></span>${t.slope != null ? `<span>${rateTxt(t)}</span>` : ''}</p>
+    <p class="pw-v${v ? ' ' + v[1] : ''}">${v ? esc(v[0]) : `Apunta tu peso unos días más y te digo a qué ritmo vas (${Math.max(0, 4 - t.n)} pesos más, repartidos en 10 días).`}</p>` : '<p class="pw-v">Pésate por la mañana, después del baño y antes de comer. Lo que cuenta es la media, no el día suelto.</p>';
+  return `<section class="pw card">
+    <div class="pw-h"><h2>Peso</h2>${t ? '<button class="link" data-peso="ver">Ver evolución</button>' : ''}</div>
+    ${today ? `<div class="pw-today"><b class="nn">${fmt1(today.kg)}</b><span>kg hoy</span><button class="link" data-peso="cambiar">Cambiar</button></div>`
+      : `<div class="pw-in"><input id="peso-in" type="text" inputmode="decimal" placeholder="${t ? 'Último: ' + fmt1(t.last.kg) : 'Por ejemplo 66,5'}" aria-label="Tu peso de hoy en kilos" autocomplete="off"><span>kg</span><button class="btn-small" data-peso="guardar">Apuntar</button></div>`}
+    ${stats}</section>`;
+}
+function weightChart(ws) {
+  if (ws.length < 2) return '<p class="hint chart-empty">Con dos pesos más empiezas a ver la línea.</p>';
+  const W = 320, H = 170, L = 38, R = 12, T = 14, B = 26;
+  const x0 = -daysAgo(ws[0].date), x1 = Math.max(x0 + 1, -daysAgo(ws[ws.length - 1].date));
+  const avg = ws.map((w) => { const d = daysAgo(w.date), win = ws.filter((v) => daysAgo(v.date) >= d && daysAgo(v.date) < d + 7); return win.reduce((a, v) => a + v.kg, 0) / win.length; });
+  const ys = ws.map((w) => w.kg).concat(avg), lo = Math.floor((Math.min(...ys) - 0.2) * 2) / 2, hi = Math.ceil((Math.max(...ys) + 0.2) * 2) / 2;
+  const X = (w) => L + ((-daysAgo(w.date) - x0) / (x1 - x0)) * (W - L - R), Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const grid = [lo, (lo + hi) / 2, hi].map((v) => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2c2e28"/><text x="${L - 6}" y="${Y(v) + 4}" fill="#9a988e" font-size="11" text-anchor="end">${fmt1(v)}</text>`).join('');
+  const dots = ws.map((w) => `<circle cx="${X(w).toFixed(1)}" cy="${Y(w.kg).toFixed(1)}" r="3" fill="#6b6d63"/>`).join('');
+  const line = ws.map((w, i) => `${i ? 'L' : 'M'}${X(w).toFixed(1)},${Y(avg[i]).toFixed(1)}`).join(' ');
+  const d0 = new Date(ws[0].date + 'T12:00'), d1 = new Date(ws[ws.length - 1].date + 'T12:00'), ds = (d) => d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
+  return `<p class="hint ch-lab">Línea: media de 7 días · puntos: cada pesada</p>
+    <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Peso de ${fmt1(ws[0].kg)} a ${fmt1(ws[ws.length - 1].kg)} kg">${grid}${dots}
+    <path d="${line}" fill="none" stroke="#f1efe7" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="${L}" y="${H - 6}" fill="#9a988e" font-size="11">${ds(d0)}</text><text x="${W - R}" y="${H - 6}" fill="#9a988e" font-size="11" text-anchor="end">${ds(d1)}</text></svg>`;
+}
+function saveWeight() {
+  const kg = toNum($('#peso-in').value);
+  if (!(kg > 25 && kg < 300)) { toast('Pon tu peso en kilos, por ejemplo 66,4'); $('#peso-in').focus(); return; }
+  db.weights = (db.weights || []).filter((w) => w.date !== dayKey());
+  db.weights.push({ date: dayKey(), kg: r1(kg) });
+  const t = weightTrend(); db.settings.weight = r1(t.avg7);
+  save(); renderHoy();
+}
+function openWeight() {
+  const ws = weightSeries(), t = weightTrend(), m = maintenance(), v = trendVerdict(t);
+  openGSheet('Peso');
+  $('#gsheet-body').innerHTML = `
+    ${t ? `<small class="hint">Media de 7 días${t.slope != null ? ' · ' + rateTxt(t) : ''}</small><h2 class="p-head"><span class="n">${fmt1(t.avg7)}</span> kg</h2>` : ''}
+    ${v ? `<p class="pw-v ${v[1]}">${esc(v[0])}</p>` : ''}
+    ${weightChart(ws.filter((w) => daysAgo(w.date) < 90))}
+    <div class="tiles two"><div><b class="n">${m && m.kcal ? fmtN(m.kcal) : '—'}</b><small>${m && m.kcal ? `Mantenimiento estimado (${m.days} días)` : m ? `Mantenimiento: faltan ${m.need} días con la comida apuntada` : 'Mantenimiento: necesito 2 semanas de peso y comida'}</small></div>
+      <div><b class="n">${fmtN(db.settings.goals.kcal)}</b><small>Tu objetivo · ${PH_NAME[db.settings.phase || 'deficit'].toLowerCase()}</small></div></div>
+    <p class="hint">El mantenimiento sale de lo que has comido y de cómo ha cambiado tu peso: si comes 2.300 y bajas medio kilo por semana, tu mantenimiento ronda las 2.850. Cuanto más completo apuntes, más afina.</p>
+    <h2 class="sec">Registros</h2>
+    ${ws.slice().reverse().slice(0, 30).map((w) => `<div class="pw-row"><span>${new Date(w.date + 'T12:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}</span><b>${fmt1(w.kg)} kg</b><button class="link" data-peso="borrar" data-d="${w.date}" aria-label="Borrar el peso del ${w.date}">Borrar</button></div>`).join('') || '<p class="empty">Sin pesos todavía.</p>'}`;
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-peso]'); if (!b) return;
+  const act = b.dataset.peso;
+  if (act === 'guardar') return saveWeight();
+  if (act === 'ver') return openWeight();
+  if (act === 'cambiar') { const old = (db.weights || []).find((w) => w.date === dayKey()); db.weights = db.weights.filter((w) => w.date !== dayKey()); save(); renderHoy(); const i = $('#peso-in'); if (i) { i.value = old ? String(old.kg).replace('.', ',') : ''; i.focus(); } return; }
+  if (act === 'borrar') { const i = db.weights.findIndex((w) => w.date === b.dataset.d), [w] = db.weights.splice(i, 1); save(); openWeight(); renderHoy(); offerUndo('Peso borrado', () => { db.weights.push(w); save(); openWeight(); renderHoy(); }); }
+});
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'peso-in') saveWeight(); });
+
+// Peso corporal: la media de 7 días si hay registros; si no, el de Ajustes
+function bodyW() { const t = weightTrend(); return t ? r1(t.avg7) : Number(db.settings.weight) || null; }
+
+/* ---------- Cambio de fase: kcal recalculadas y recordatorio ---------- */
+
+const PH_OFF = { deficit: -400, mantener: 0, volumen: 250 };
+function changePhase(ph) {
+  const st = db.settings, old = st.phase || 'deficit'; if (ph === old) return;
+  const prev = { goals: { ...st.goals }, phase: old, until: st.phaseUntil || '', since: st.phaseSince || 0 };
+  const m = maintenance(), g = st.goals;
+  const kcal = Math.round(((m && m.kcal ? m.kcal : g.kcal - PH_OFF[old]) + PH_OFF[ph]) / 10) * 10;
+  const w = bodyW();
+  const p = w ? Math.round((w * PROT_PER_KG[ph]) / 5) * 5 : g.p;
+  const c = Math.max(80, Math.round((kcal - p * 4 - g.f * 9) / 4));
+  st.goals = { kcal, p, c, f: g.f }; st.phase = ph; st.phaseUntil = ''; st.phaseSince = Date.now();
+  save(); renderAjustes(); renderHoy();
+  offerUndo(`${PH_NAME[ph]}: ${fmtN(prev.goals.kcal)} → ${fmtN(kcal)} kcal${m && m.kcal ? '' : ' (aprox.)'}`, () => { st.goals = prev.goals; st.phase = prev.phase; st.phaseUntil = prev.until; st.phaseSince = prev.since; save(); renderAjustes(); renderHoy(); });
+}
+function phaseCard() {
+  const st = db.settings, u = st.phaseUntil; if (!u || u > dayKey()) return '';
+  const ph = st.phase || 'deficit', rec = ({ deficit: 'mantener', mantener: 'volumen', volumen: 'mantener' })[ph];
+  const other = ['mantener', 'volumen', 'deficit'].find((x) => x !== ph && x !== rec);
+  return `<section class="aviso card"><h2>Hoy acaba tu fase de ${PH_NAME[ph].toLowerCase()}</h2>
+    <p class="hint">Al cambiar te ajusto las kcal y la proteína${maintenance()?.kcal ? ' con tu mantenimiento estimado' : ''}. Puedes deshacerlo.</p>
+    <button class="btn-small fase-rec" data-fase="${rec}"><small>Recomendado</small>Pasar a ${PH_NAME[rec].toLowerCase()}</button>
+    <div class="row fase-otras"><button class="btn-small" data-fase="${other}">Pasar a ${PH_NAME[other].toLowerCase()}</button><button class="btn-small" data-fase="mas">Una semana más</button></div></section>`;
+}
+function backupCard() {
+  const has = db.entries.length || (db.gym?.workouts || []).length; if (!has) return '';
+  const last = db.lastBackup || 0, d = last ? Math.floor((Date.now() - last) / 864e5) : null;
+  if (d != null && d < 7) return '';
+  return `<section class="aviso card copia"><span>${d == null ? 'Sin copia de seguridad todavía' : `Última copia: hace ${d} días`}<small>Todo vive solo en este móvil</small></span><button class="btn-small" data-backup="1">Guardar copia</button></section>`;
+}
+document.addEventListener('click', (ev) => {
+  const f = ev.target.closest('[data-fase]');
+  if (f) { if (f.dataset.fase === 'mas') { const d = new Date(); d.setDate(d.getDate() + 7); db.settings.phaseUntil = dayKey(d); save(); renderHoy(); toast('Una semana más'); } else changePhase(f.dataset.fase); return; }
+  if (ev.target.closest('[data-backup]')) $('#btn-export').click();
+});
+
 /* ---------- Historial ---------- */
 
 const DAYL = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
@@ -344,7 +491,8 @@ function renderAjustes() {
   $('#app-version').textContent = `Macros ${APP_VERSION}`;
   $('#g-kcal').value = s.goals.kcal; $('#g-p').value = s.goals.p; $('#g-c').value = s.goals.c; $('#g-f').value = s.goals.f;
   $('#s-phase').value = s.phase || 'deficit'; segSync(); keysState();
-  $('#s-weight').value = s.weight ? String(s.weight).replace('.', ',') : '';
+  $('#s-phase-until').value = s.phaseUntil || '';
+  const bw0 = bodyW(); $('#s-weight').value = bw0 ? String(bw0).replace('.', ',') : '';
   phaseTip();
   $('#s-key').value = s.apiKey;
   $('#s-claude').value = s.claudeKey || '';
@@ -376,7 +524,7 @@ function keysState() {
 }
 $('#phase-seg').addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-ph]'); if (!b) return;
-  $('#s-phase').value = b.dataset.ph; segSync(); phaseTip(); saveSettings();
+  changePhase(b.dataset.ph);
 });
 // Se guarda solo, sin botón
 function saveSettings() {
@@ -388,9 +536,10 @@ function saveSettings() {
   db.settings.model = $('#s-model').value || DEFAULT_MODEL;
   db.settings.phase = $('#s-phase').value;
   db.settings.weight = toNum($('#s-weight').value) || null;
+  db.settings.phaseUntil = $('#s-phase-until').value || '';
   save(); keysState(); toast('Guardado', 1200);
 }
-['#g-kcal', '#g-p', '#g-c', '#g-f', '#s-weight', '#s-claude', '#s-key', '#s-model'].forEach((id) => $(id).addEventListener('change', saveSettings));
+['#g-kcal', '#g-p', '#g-c', '#g-f', '#s-weight', '#s-phase-until', '#s-claude', '#s-key', '#s-model'].forEach((id) => $(id).addEventListener('change', saveSettings));
 function goKeys() {
   show('ajustes');
   setTimeout(() => { $('#keys').open = true; $('#keys').scrollIntoView({ block: 'center' }); $('#s-claude').focus({ preventScroll: true }); }, 120);
@@ -402,7 +551,7 @@ const PROT_PER_KG = { deficit: 2.2, volumen: 1.8, mantener: 2 };
 function phaseTip() {
   const ph = $('#s-phase').value, w = toNum($('#s-weight').value);
   const kcal = { deficit: 'Calorías: 300–500 menos que tu mantenimiento. La fuerza sube más despacio, es normal.',
-    volumen: 'Calorías: 200–300 más que tu mantenimiento. Si subes más de 0,5 kg al mes, baja un poco.',
+    volumen: 'Calorías: 200–300 más que tu mantenimiento. Si subes más de 1 kg al mes, baja un poco.',
     mantener: 'Calorías: las de tu mantenimiento.' }[ph];
   const btn = $('#btn-phase-p');
   if (w > 0) {
@@ -441,11 +590,12 @@ $('#btn-export').addEventListener('click', async () => {
   const data = JSON.stringify({ ...db, settings: { ...db.settings, apiKey: '', claudeKey: '' } }, null, 1);
   const name = `macros-${dayKey()}.json`;
   const file = new File([data], name, { type: 'application/json' });
+  const done = () => { db.lastBackup = Date.now(); save(); if (!$('#view-hoy').hidden) renderHoy(); toast('Copia guardada'); };
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ files: [file], title: name }); done(); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(file); a.download = name; a.click();
+  a.href = URL.createObjectURL(file); a.download = name; a.click(); done();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
 
