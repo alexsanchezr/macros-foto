@@ -1314,7 +1314,7 @@ function openProgressList() {
 function openProgress(exId) { progEx = exId; openGSheet(exById(exId).name); renderProgress(); }
 function renderProgress() {
   const ex = exById(progEx), ss = sessions(progEx);
-  const muscles = `<p class="hint">${ex.prim.map((m) => MUSCLES[m]).join(', ')}${ex.sec.length ? ` · también ${ex.sec.map((m) => MUSCLES[m]).join(', ').toLowerCase()}` : ''}${ex.tips && ex.tips.length ? ` · <button class="link-mut" data-g="tips" data-ex="${ex.id}">Cómo se hace</button>` : ''}</p>`;
+  const muscles = `<p class="hint">${ex.prim.map((m, i) => (i ? MUSCLES[m].toLowerCase() : MUSCLES[m])).join(', ')}${ex.sec.length ? ` · también ${ex.sec.map((m) => MUSCLES[m]).join(', ').toLowerCase()}` : ''}${ex.tips && ex.tips.length ? ` · <button class="link-mut" data-g="tips" data-ex="${ex.id}">Cómo se hace</button>` : ''}</p>`;
   if (!ss.length) { $('#gsheet-body').innerHTML = muscles + '<p class="empty">Aún no has hecho este ejercicio.</p>'; return; }
   const bw = ex.bw || ss.every((s) => s.kg === 0);
   const metrics = bw ? [['reps', ex.seg ? 'Segundos' : 'Reps máx.']] : [['e1', 'Máx. estimado'], ['kg', 'Peso máx.'], ['vol', 'Volumen']];
@@ -1382,9 +1382,13 @@ function openTips(exId) {
   const ex = exById(exId), a = G().active, e = a && a.exercises.find((x) => x.exId === exId);
   openGSheet(ex.name);
   $('#gsheet-body').innerHTML = `
-    <p class="hint">${ex.prim.map((m) => MUSCLES[m]).join(', ')}${ex.sec.length ? ` · también ${ex.sec.map((m) => MUSCLES[m]).join(', ').toLowerCase()}` : ''}</p>
+    <p class="hint">${ex.prim.map((m, i) => (i ? MUSCLES[m].toLowerCase() : MUSCLES[m])).join(', ')}${ex.sec.length ? ` · también ${ex.sec.map((m) => MUSCLES[m]).join(', ').toLowerCase()}` : ''}</p>
+    <div class="m3d" id="m3d" aria-label="Cómo se mueve"></div>
     <ol class="tips">${ex.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>
     ${e && e.note ? `<p class="tip-note"><b>Tu nota</b>${esc(e.note)}</p>` : ''}`;
+  // El muñeco 3D se carga solo aquí, la primera vez que hace falta
+  import('./anim3d.js?v=14').then((m) => { const box = $('#m3d'); if (box && !m.mount(box, ex.name, ex.prim, ex.sec)) box.remove(); })
+    .catch(() => { const box = $('#m3d'); if (box) box.remove(); });
 }
 
 /* Series por semana y músculo */

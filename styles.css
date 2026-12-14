@@ -705,3 +705,12 @@ body.focusing.focus-set #toast { top: auto; bottom: calc(252px + env(safe-area-i
 .fase-otras { margin-top: 10px; gap: 10px; }
 .fase-otras .btn-small { flex: 1; min-height: 48px; border-color: var(--ctl); color: var(--muted); }
 .pw-v.calma { color: var(--muted); }
+/* Muñeco 3D en «Técnica» */
+.m3d { margin: 6px 0 18px; }
+.m3d:empty { min-height: 300px; border-radius: 18px; background: var(--card); }
+.m3d-stage { border-radius: 18px; background: var(--card); overflow: hidden; }
+.m3d-stage canvas { display: block; cursor: grab; }
+.m3d-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.m3d-ph { font-weight: 600; font-size: 17px; color: var(--text); min-height: 1.3em; }
+.m3d-play { flex: none; min-height: 44px; padding: 0 18px; border-radius: 99px; border: 1px solid var(--ctl); background: none; color: var(--text); font: 600 15px var(--font); cursor: pointer; }
+.m3d-hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
