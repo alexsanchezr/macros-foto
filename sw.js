@@ -1,6 +1,6 @@
 // Sirve la app sin conexión. Sube VERSION al cambiar archivos.
-const VERSION = 'macros-11';
-const FILES = ['./', 'index.html', 'styles.css?v=11', 'app.js?v=11', 'gym.js?v=11', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'archivo.woff2'];
+const VERSION = 'macros-12';
+const FILES = ['./', 'index.html', 'styles.css?v=12', 'app.js?v=12', 'gym.js?v=12', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'archivo.woff2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

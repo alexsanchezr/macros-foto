@@ -157,7 +157,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--text); outl
 .today small { color: var(--muted); font-size: 15px; display: block; }
 .t-name { font-family: Archivo, sans-serif; font-stretch: 62%; font-weight: 900; font-size: 44px; line-height: 1; color: var(--text); text-transform: none; letter-spacing: -.01em; margin: 4px 0 6px; }
 .today .first { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-.today .first .n { font-size: 26px; }
+.today .first { gap: 12px; }
+.today .first .n { font-size: 26px; white-space: nowrap; }
 .today .btn-main { margin-top: 14px; }
 .fc-card, .rec-card {
   display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; margin-top: 10px;
