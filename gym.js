@@ -1170,14 +1170,14 @@ function renderList() {
   $('#gym-body').innerHTML = `
     <header class="top w-top">
       <div><h1>${esc(a.name)}</h1><span class="hint num" id="w-clock"></span></div>
-      <button class="btn-small go" data-g="to-focus">Volver a la serie</button>
     </header>
     ${a.exercises.map(exCard).join('') || '<p class="empty">Añade el primer ejercicio.</p>'}
     <button class="btn-ghost" data-g="add-ex">+ Añadir ejercicio</button>
     <div class="row" style="margin-top:14px">
       <button class="btn-ghost danger-ghost" data-g="discard">Descartar</button>
       <button class="btn-ghost" data-g="finish">Terminar entreno</button>
-    </div>`;
+    </div>
+    <div class="back-bar"><button class="btn-main" data-g="to-focus">Volver a la serie</button></div>`;
 }
 function exCard(e, i) {
   const ex = exById(e.exId), ss = sessions(e.exId, e.rid), prev = ss.length ? ss[ss.length - 1].sets : [];
@@ -1387,7 +1387,7 @@ function openTips(exId) {
     <ol class="tips">${ex.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>
     ${e && e.note ? `<p class="tip-note"><b>Tu nota</b>${esc(e.note)}</p>` : ''}`;
   // El muñeco 3D se carga solo aquí, la primera vez que hace falta
-  import('./anim3d.js?v=14').then((m) => { const box = $('#m3d'); if (box && !m.mount(box, ex.name, ex.prim, ex.sec)) box.remove(); })
+  import('./anim3d.js?v=14.1').then((m) => { const box = $('#m3d'); if (box && !m.mount(box, ex.name, ex.prim, ex.sec)) box.remove(); })
     .catch(() => { const box = $('#m3d'); if (box) box.remove(); });
 }
 

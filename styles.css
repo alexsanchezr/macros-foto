@@ -714,3 +714,9 @@ body.focusing.focus-set #toast { top: auto; bottom: calc(252px + env(safe-area-i
 .m3d-ph { font-weight: 600; font-size: 17px; color: var(--text); min-height: 1.3em; }
 .m3d-play { flex: none; min-height: 44px; padding: 0 18px; border-radius: 99px; border: 1px solid var(--ctl); background: none; color: var(--text); font: 600 15px var(--font); cursor: pointer; }
 .m3d-hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+/* Lista del entreno: «Volver a la serie» abajo, al alcance del pulgar */
+.back-bar { position: fixed; left: 0; right: 0; z-index: 14; bottom: calc(53px + env(safe-area-inset-bottom)); padding: 10px max(16px, env(safe-area-inset-left)) 10px max(16px, env(safe-area-inset-right)); background: linear-gradient(rgba(18,19,16,0), var(--bg) 30%); }
+.back-bar .btn-main { display: block; width: 100%; max-width: 560px; margin: 0 auto; }
+body.resting .back-bar { bottom: calc(53px + var(--rest-h, 64px) + env(safe-area-inset-bottom)); }
+#view-gym:has(.back-bar) { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
+body.resting #view-gym:has(.back-bar) { padding-bottom: calc(230px + env(safe-area-inset-bottom)); }
